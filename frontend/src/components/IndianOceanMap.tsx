@@ -42,8 +42,12 @@ export const IndianOceanMap: React.FC<Props> = ({
       maxZoom: 10,
       zoomControl: !fullBleed,
     });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
+      maxZoom: 16,
+    }).addTo(map);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16,
     }).addTo(map);
     const group = L.layerGroup().addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => {
