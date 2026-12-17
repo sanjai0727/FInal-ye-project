@@ -1,0 +1,1385 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OceanMind AI — Main Ocean Intelligence Explorer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="210868dbc310e181===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#00C9D8',
+        'on-primary': '#002023',
+        'primary-bg': '#071827',
+        'on-primary-bg': '#F3F8FC',
+        'secondary-bg': '#0B2235',
+        'on-secondary-bg': '#F3F8FC',
+        'panel-bg': '#102C42',
+        'on-panel-bg': '#F3F8FC',
+        'panel-elevated': '#163854',
+        'on-panel-elevated': '#F3F8FC',
+        'primary-accent': '#00C9D8',
+        'on-primary-accent': '#002023',
+        'secondary-accent': '#268BCE',
+        'on-secondary-accent': '#001D32',
+        'highlight': '#47E3C1',
+        'on-highlight': '#002019',
+        'text-primary': '#F3F8FC',
+        'text-secondary': '#A8BBCB',
+        'text-muted': '#8292A5',
+        'border-subtle': '#223242',
+        'border-ocean': '#1D4463',
+        'warning': '#F2B84B',
+        'on-warning': '#261900',
+        'anomaly': '#F16B65',
+        'on-anomaly': '#2D0504',
+        'light-surface': '#F3F8FC',
+        'on-light-surface': '#071827',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .ocean-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .ocean-scroll::-webkit-scrollbar-track { background: transparent; }
+    .ocean-scroll::-webkit-scrollbar-thumb { background: #1D4463; border-radius: 9999px; }
+    .ocean-scroll::-webkit-scrollbar-thumb:hover { background: #00C9D8; }
+    input[type="range"].time-slider {
+      -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+    }
+    input[type="range"].time-slider::-webkit-slider-runnable-track {
+      height: 5px; border-radius: 9999px; background: #163854; border: 1px solid #1D4463;
+    }
+    input[type="range"].time-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+      border-radius: 9999px; background: #00C9D8; border: 2px solid #F3F8FC;
+      margin-top: -5px; box-shadow: 0 0 10px rgba(0, 201, 216, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-primary-bg text-text-primary font-body antialiased selection:bg-primary-accent selection:text-on-primary-accent">
+
+  <!-- Full-Screen Unobstructed Ocean Map Shell (Windy.com-inspired) -->
+  <div class="relative min-h-screen w-full overflow-hidden bg-primary-bg flex flex-col justify-between">
+
+    <!-- =========================================================
+         FULL-SCREEN INTERACTIVE INDIAN OCEAN MAP (95%+ VIEWPORT)
+         ========================================================= -->
+    <div id="ocean-map-viewport" class="absolute inset-0 z-0 overflow-hidden cursor-crosshair select-none" aria-label="Interactive Indian Ocean Map">
+      <!-- Thermal / Scalar Field & Dense Animated Ocean Current Streamlines -->
+      <canvas id="ocean-heatmap-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+      <canvas id="ocean-particles-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+      <!-- Vector Indian Ocean Cartography, Coastal Cities & Selection Box -->
+      <svg id="indian-ocean-svg" viewBox="0 0 1280 900" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full">
+        <defs>
+          <radialGradient id="bathymetry-glow" cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stop-color="#102C42" stop-opacity="0.35"></stop>
+            <stop offset="70%" stop-color="#0B2235" stop-opacity="0.20"></stop>
+            <stop offset="100%" stop-color="#071827" stop-opacity="0.55"></stop>
+          </radialGradient>
+          <filter id="marker-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="4" result="blur"></feGaussianBlur>
+            <feMerge>
+              <feMergeNode in="blur"></feMergeNode>
+              <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <rect width="1280" height="900" fill="url(#bathymetry-glow)"></rect>
+
+        <!-- Subtle Scientific Graticule -->
+        <g stroke="#1D4463" stroke-width="0.6" stroke-dasharray="4 6" opacity="0.45">
+          <line x1="0" y1="160" x2="1280" y2="160"></line>
+          <line x1="0" y1="300" x2="1280" y2="300"></line>
+          <line x1="0" y1="440" x2="1280" y2="440" stroke="#268BCE" stroke-dasharray="6 4" opacity="0.65"></line>
+          <line x1="0" y1="580" x2="1280" y2="580"></line>
+          <line x1="0" y1="720" x2="1280" y2="720"></line>
+          <line x1="220" y1="0" x2="220" y2="900"></line>
+          <line x1="440" y1="0" x2="440" y2="900"></line>
+          <line x1="660" y1="0" x2="660" y2="900"></line>
+          <line x1="880" y1="0" x2="880" y2="900"></line>
+          <line x1="1100" y1="0" x2="1100" y2="900"></line>
+        </g>
+
+        <!-- Indian Ocean Landmasses (Clean Windy-style muted slate land) -->
+        <g fill="#162A3A" stroke="#264C6B" stroke-width="1.2" stroke-linejoin="round" opacity="0.92">
+          <!-- East Africa & Horn of Africa -->
+          <path d="M 0 0 L 210 0 L 235 85 L 258 145 L 292 175 L 325 215 L 305 268 L 265 320 L 228 385 L 205 450 L 185 520 L 175 600 L 145 690 L 105 785 L 60 850 L 0 880 Z"></path>
+          <!-- Madagascar -->
+          <path d="M 275 565 L 302 555 L 315 595 L 302 665 L 278 710 L 254 695 L 258 630 Z"></path>
+          <!-- Arabian Peninsula & Iran/Pakistan Coast -->
+          <path d="M 215 0 L 545 0 L 530 65 L 495 105 L 455 130 L 420 165 L 350 185 L 285 160 L 245 115 L 222 50 Z"></path>
+          <!-- Indian Subcontinent -->
+          <path d="M 545 0 L 820 0 L 815 95 L 775 135 L 745 190 L 725 255 L 700 308 L 678 320 L 656 290 L 635 225 L 615 160 L 585 110 L 548 75 Z"></path>
+          <!-- Sri Lanka -->
+          <path d="M 706 324 L 722 332 L 718 358 L 702 362 L 696 342 Z"></path>
+          <!-- Myanmar / Thailand / Malay Peninsula -->
+          <path d="M 820 0 L 1280 0 L 1280 420 L 1165 405 L 1110 380 L 1055 345 L 1010 315 L 975 260 L 945 205 L 915 150 L 870 110 L 825 95 Z"></path>
+          <!-- Sumatra & Java -->
+          <path d="M 970 375 L 1020 405 L 1068 455 L 1115 495 L 1150 510 L 1138 528 L 1085 505 L 1035 468 L 985 420 L 952 385 Z"></path>
+          <path d="M 1152 515 L 1245 530 L 1280 535 L 1280 558 L 1210 552 L 1148 534 Z"></path>
+          <!-- Western Australia -->
+          <path d="M 1280 620 L 1280 900 L 1120 900 L 1110 835 L 1135 765 L 1168 705 L 1215 655 Z"></path>
+        </g>
+
+        <!-- Coastal Cities & Ocean Basin Labels (Windy-style crisp cartographic markers) -->
+        <g fill="#A8BBCB" font-family="Inter, sans-serif" font-size="11" font-weight="500" opacity="0.85">
+          <text x="642" y="182" text-anchor="end">Mumbai · 28°</text>
+          <text x="664" y="274" text-anchor="end">Kochi · 29°</text>
+          <text x="730" y="218">Visakhapatnam · 28°</text>
+          <text x="718" y="346">Colombo · 28°</text>
+          <text x="892" y="266">Port Blair · 29°</text>
+          <text x="415" y="142" text-anchor="end">Muscat · 26°</text>
+          <text x="635" y="405" text-anchor="middle">Malé · 29°</text>
+        </g>
+
+        <g fill="#A8BBCB" font-family="Inter, sans-serif" font-weight="600" letter-spacing="2.2" opacity="0.55" text-anchor="middle">
+          <text x="475" y="255" font-size="13">ARABIAN SEA</text>
+          <text x="820" y="235" font-size="13">BAY OF BENGAL</text>
+          <text x="660" y="468" font-size="12" fill="#47E3C1" opacity="0.7">EQUATORIAL INDIAN OCEAN</text>
+          <text x="590" y="655" font-size="14">INDIAN OCEAN</text>
+        </g>
+
+        <!-- ARGO Float & Anomaly Markers -->
+        <g id="map-sensor-markers">
+          <g class="cursor-pointer map-preset-pin" data-lat="14.52" data-lon="66.84" data-region="Arabian Sea">
+            <circle cx="545" cy="242" r="16" fill="#F16B65" opacity="0.2"></circle>
+            <circle cx="545" cy="242" r="4.5" fill="#F16B65" stroke="#F3F8FC" stroke-width="1.5"></circle>
+          </g>
+          <g class="cursor-pointer map-preset-pin" data-lat="13.20" data-lon="86.40" data-region="Bay of Bengal">
+            <circle cx="822" cy="258" r="14" fill="#F2B84B" opacity="0.2"></circle>
+            <circle cx="822" cy="258" r="4.5" fill="#F2B84B" stroke="#F3F8FC" stroke-width="1.5"></circle>
+          </g>
+          <g class="cursor-pointer map-preset-pin" data-lat="-0.45" data-lon="73.15" data-region="Equatorial Indian Ocean">
+            <circle cx="634" cy="445" r="12" fill="#47E3C1" opacity="0.18"></circle>
+            <circle cx="634" cy="445" r="4" fill="#47E3C1" stroke="#F3F8FC" stroke-width="1.5"></circle>
+          </g>
+        </g>
+
+        <!-- Selected Ocean Point Marker -->
+        <g id="selected-location-marker" transform="translate(545, 242)" filter="url(#marker-glow)">
+          <circle cx="0" cy="0" r="18" fill="none" stroke="#00C9D8" stroke-width="1.5" opacity="0.6" stroke-dasharray="4 3"></circle>
+          <circle cx="0" cy="0" r="7" fill="#00C9D8" fill-opacity="0.25" stroke="#00C9D8" stroke-width="2"></circle>
+          <circle cx="0" cy="0" r="3" fill="#F3F8FC"></circle>
+        </g>
+
+        <!-- Geographic Rectangle Selection Layer (Interactive Bounding Box) -->
+        <g id="region-selection-layer" hidden>
+          <rect id="selection-rect" x="430" y="175" width="215" height="150" fill="#00C9D8" fill-opacity="0.18" stroke="#00C9D8" stroke-width="2" class="cursor-move"></rect>
+          <rect id="selection-rect-inner" x="430" y="175" width="215" height="150" fill="none" stroke="#47E3C1" stroke-width="1" stroke-dasharray="4 4" opacity="0.6" pointer-events="none"></rect>
+          <g id="selection-bbox-badge" transform="translate(430, 152)" pointer-events="none">
+            <rect x="0" y="0" width="215" height="20" rx="4" fill="#0B2235" stroke="#00C9D8" stroke-width="1"></rect>
+            <text id="selection-bbox-text" x="8" y="14" fill="#F3F8FC" font-family="Source Code Pro, monospace" font-size="11">19.3°N–9.4°N · 60.9°E–75.3°E</text>
+          </g>
+          <rect data-handle="nw" x="425" y="170" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-nwse-resize selection-handle"></rect>
+          <rect data-handle="n" x="532.5" y="170" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-ns-resize selection-handle"></rect>
+          <rect data-handle="ne" x="640" y="170" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-nesw-resize selection-handle"></rect>
+          <rect data-handle="e" x="640" y="245" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-ew-resize selection-handle"></rect>
+          <rect data-handle="se" x="640" y="320" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-nwse-resize selection-handle"></rect>
+          <rect data-handle="s" x="532.5" y="320" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-ns-resize selection-handle"></rect>
+          <rect data-handle="sw" x="425" y="320" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-nesw-resize selection-handle"></rect>
+          <rect data-handle="w" x="425" y="245" width="10" height="10" rx="2" fill="#F3F8FC" stroke="#00C9D8" stroke-width="2" class="cursor-ew-resize selection-handle"></rect>
+        </g>
+      </svg>
+    </div>
+
+    <!-- =========================================================
+         TOP FLOATING CONTROLS (WINDY-STYLE MINIMAL CHROME)
+         ========================================================= -->
+    <header class="relative z-20 px-page-margin pt-page-margin flex flex-wrap items-center justify-between gap-gutter-md pointer-events-none">
+
+      <!-- Top-Left: Search Pill + Select Area Tool -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-gutter-sm">
+        <form id="location-search-form" class="relative flex items-center w-64 sm:w-72">
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center w-full">
+            <span class="sr-only font-label text-label-sm" data-design-text-token="label-sm">Search ocean location or latitude, longitude</span>
+            <span aria-hidden="true" class="material-symbols-outlined text-title-md text-text-secondary absolute left-3 pointer-events-none">search</span>
+            <input id="location-search-input" type="search" placeholder="Search basin or lat, lon..." class="w-full h-9 pl-9 pr-gutter-md rounded-full bg-panel-bg text-text-primary placeholder:text-text-muted border border-border-ocean font-body text-body-sm shadow-lg focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+          </label>
+        </form>
+
+        <!-- Select Area Pill Button -->
+        <button id="select-area-btn" type="button" aria-pressed="false" class="h-9 inline-flex items-center gap-gutter-xs px-gutter-md rounded-full bg-primary-accent text-on-primary-accent font-label text-label-sm shadow-lg hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">crop_free</span>
+          <span data-design-text-token="label-sm">Select Area</span>
+        </button>
+
+        <button id="reselect-area-btn" type="button" hidden class="h-9 inline-flex items-center gap-gutter-xs px-gutter-md rounded-full bg-panel-bg text-primary-accent border border-primary-accent font-label text-label-sm shadow-lg hover:bg-panel-elevated">
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">refresh</span>
+          <span data-design-text-token="label-sm">Re-select Area</span>
+        </button>
+
+        <button id="clear-area-btn" type="button" hidden class="h-9 inline-flex items-center gap-gutter-xs px-gutter-md rounded-full bg-panel-bg text-text-secondary border border-border-ocean font-label text-label-sm shadow-lg hover:text-text-primary">
+          <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+          <span data-design-text-token="label-sm">Clear</span>
+        </button>
+      </div>
+
+      <!-- Top-Center: Brand Mark & Temporal Mode -->
+      <div class="pointer-events-auto flex items-center gap-gutter-md">
+        <div class="hidden md:flex items-center gap-gutter-sm px-gutter-md h-9 rounded-full bg-secondary-bg border border-border-ocean shadow-lg">
+          <span class="material-symbols-outlined text-title-md text-primary-accent" aria-hidden="true">tsunami</span>
+          <span data-design-text-token="title-sm" class="font-headline text-title-sm text-text-primary">OceanMind AI</span>
+        </div>
+
+        <nav aria-label="Temporal Mode" class="inline-flex items-center p-gutter-xs rounded-full bg-secondary-bg border border-border-ocean gap-gutter-xs shadow-lg">
+          <button type="button" data-time-mode="historical" class="time-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm text-text-secondary hover:text-text-primary transition-colors">
+            <span data-design-text-token="label-sm">Historical</span>
+          </button>
+          <button type="button" data-time-mode="latest" class="time-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm bg-primary-accent text-on-primary-accent transition-colors">
+            <span data-design-text-token="label-sm">Latest</span>
+          </button>
+          <button type="button" data-time-mode="forecast" class="time-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm text-text-secondary hover:text-text-primary transition-colors">
+            <span data-design-text-token="label-sm">Forecast</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Top-Right: Data Source & AI Assistant -->
+      <div class="pointer-events-auto flex items-center gap-gutter-sm">
+        <label for="data-source-select" class="sr-only">Data Source</label>
+        <select id="data-source-select" class="h-9 pl-gutter-md pr-8 rounded-full bg-panel-bg text-text-primary border border-border-ocean font-label text-label-sm shadow-lg focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none cursor-pointer">
+          <option value="copernicus">Copernicus Marine</option>
+          <option value="argo">ARGO Floats</option>
+          <option value="noaa">NOAA OISST</option>
+          <option value="nasa">NASA Aqua-MODIS (Pending)</option>
+        </select>
+
+        <button id="ai-assistant-toggle" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="h-9 inline-flex items-center justify-center gap-gutter-xs px-gutter-md rounded-full bg-panel-bg text-primary-accent border border-primary-accent font-label text-label-sm shadow-lg hover:bg-primary-accent hover:text-on-primary-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+          <span class="hidden sm:inline" data-design-text-token="label-sm">AI Assistant</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         MIDDLE WORKSPACE: CLEAR OPEN MAP + ON-DEMAND FLOATING CARDS + RIGHT LAYER RAIL
+         ========================================================= -->
+    <main class="relative z-10 flex-1 px-page-margin py-gutter-md flex items-start justify-between gap-gutter-lg pointer-events-none">
+
+      <!-- LEFT ON-DEMAND FLOATING STACK: Area Selection Popover + Ocean Area Parameters Card -->
+      <div class="flex flex-col gap-gutter-sm pointer-events-none max-w-full">
+
+        <!-- Area Selection Methods Popover (Shown when Select Area is active) -->
+        <div id="area-selection-popover" hidden class="pointer-events-auto w-72 sm:w-80 rounded-md bg-panel-bg border border-primary-accent p-gutter-md flex flex-col gap-gutter-sm shadow-2xl">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-primary-accent">Select Ocean Area</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Drag on map</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-xs p-gutter-xs rounded bg-secondary-bg border border-border-ocean">
+            <button type="button" data-sel-method="draw" class="sel-method-btn px-gutter-xs py-1 rounded-sm bg-primary-accent text-on-primary-accent font-label text-label-sm">Draw</button>
+            <button type="button" data-sel-method="manual" class="sel-method-btn px-gutter-xs py-1 rounded-sm text-text-secondary hover:text-text-primary font-label text-label-sm">Coords</button>
+            <button type="button" data-sel-method="presets" class="sel-method-btn px-gutter-xs py-1 rounded-sm text-text-secondary hover:text-text-primary font-label text-label-sm">Basins</button>
+          </div>
+
+          <p id="sel-method-draw" data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+            Click and hold on the open ocean map, then drag to draw a bounding box. Drag handles to resize.
+          </p>
+
+          <form id="sel-method-manual" hidden class="grid grid-cols-2 gap-gutter-xs">
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">North (°)</span>
+              <input id="bbox-north-in" type="number" step="0.1" value="19.3" class="px-gutter-sm py-1 rounded bg-secondary-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">South (°)</span>
+              <input id="bbox-south-in" type="number" step="0.1" value="9.4" class="px-gutter-sm py-1 rounded bg-secondary-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">West (°)</span>
+              <input id="bbox-west-in" type="number" step="0.1" value="60.9" class="px-gutter-sm py-1 rounded bg-secondary-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">East (°)</span>
+              <input id="bbox-east-in" type="number" step="0.1" value="75.3" class="px-gutter-sm py-1 rounded bg-secondary-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            </label>
+            <button type="submit" class="col-span-2 mt-1 py-gutter-xs rounded bg-primary-accent text-on-primary-accent font-label text-label-sm hover:bg-highlight">
+              Apply Bounding Box
+            </button>
+          </form>
+
+          <div id="sel-method-presets" hidden class="flex flex-col gap-gutter-xs">
+            <button type="button" data-preset="arabian" class="preset-region-btn text-left px-gutter-sm py-gutter-xs rounded bg-secondary-bg border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-primary flex items-center justify-between">
+              <span>Arabian Sea Basin</span>
+              <span class="font-mono text-mono-sm text-text-secondary">8°–22°N</span>
+            </button>
+            <button type="button" data-preset="bengal" class="preset-region-btn text-left px-gutter-sm py-gutter-xs rounded bg-secondary-bg border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-primary flex items-center justify-between">
+              <span>Bay of Bengal</span>
+              <span class="font-mono text-mono-sm text-text-secondary">6°–21°N</span>
+            </button>
+            <button type="button" data-preset="equatorial" class="preset-region-btn text-left px-gutter-sm py-gutter-xs rounded bg-secondary-bg border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-primary flex items-center justify-between">
+              <span>Equatorial Indian Ocean</span>
+              <span class="font-mono text-mono-sm text-text-secondary">5°S–5°N</span>
+            </button>
+            <button type="button" data-preset="somali" class="preset-region-btn text-left px-gutter-sm py-gutter-xs rounded bg-secondary-bg border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-primary flex items-center justify-between">
+              <span>Somali Upwelling Zone</span>
+              <span class="font-mono text-mono-sm text-text-secondary">2°–12°N</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ON-DEMAND OCEAN PARAMETERS INSPECTOR CARD (Dismissible so map stays 100% clear) -->
+        <aside id="floating-inspector-card" hidden class="pointer-events-auto w-80 sm:w-96 rounded-md bg-panel-bg border border-border-ocean flex flex-col max-h-[560px] shadow-2xl">
+          <div class="px-gutter-lg py-gutter-md border-b border-border-ocean flex items-start justify-between gap-gutter-sm">
+            <div>
+              <div class="flex items-center gap-gutter-sm">
+                <span id="right-panel-icon" class="material-symbols-outlined text-title-md text-primary-accent" aria-hidden="true">crop_free</span>
+                <h2 id="right-panel-title" data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Selected Ocean Area</h2>
+              </div>
+              <p id="loc-region-label" data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary mt-0.5">Arabian Sea · Geographic Bounding Box</p>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <span id="loc-data-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-panel-elevated text-highlight border border-border-ocean font-label text-label-sm shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-highlight" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Observed</span>
+              </span>
+              <button id="close-inspector-btn" type="button" aria-label="Hide parameters panel" class="w-7 h-7 rounded bg-panel-elevated text-text-secondary hover:text-text-primary flex items-center justify-center border border-border-ocean">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- POINT INSPECTOR BODY -->
+          <div id="point-inspector-body" hidden class="p-gutter-md flex flex-col gap-gutter-sm overflow-y-auto ocean-scroll">
+            <div class="grid grid-cols-2 gap-gutter-sm p-gutter-sm rounded bg-secondary-bg border border-border-ocean">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted block">Coordinates</span>
+                <span id="loc-coords-val" class="font-mono text-mono-sm text-text-primary tabular-nums">14.52° N, 66.84° E</span>
+              </div>
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted block">Source</span>
+                <span id="loc-source-val" class="font-label text-label-sm text-primary-accent">Copernicus Marine</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Temperature</span>
+                <span id="card-temp-val" class="font-mono text-headline-md text-text-primary tabular-nums">28.4 °C</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Salinity</span>
+                <span id="card-sal-val" class="font-mono text-headline-md text-text-primary tabular-nums">36.2 PSU</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Current Speed</span>
+                <span id="card-cur-speed" class="font-mono text-headline-md text-text-primary tabular-nums">0.68 m/s</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">SST Anomaly</span>
+                <span id="card-anom-val" class="font-mono text-headline-md text-text-primary tabular-nums">+1.42 °C</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SELECTED REGION PARAMETERS BODY -->
+          <div id="region-inspector-body" class="p-gutter-md flex flex-col gap-gutter-sm overflow-y-auto ocean-scroll">
+            <label class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Region Label</span>
+              <input id="region-name-input" type="text" value="Arabian Sea Bounding Box" class="w-full px-gutter-md py-gutter-xs rounded bg-secondary-bg text-text-primary border border-border-ocean font-title text-title-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            </label>
+
+            <div class="grid grid-cols-2 gap-gutter-sm p-gutter-sm rounded bg-secondary-bg border border-border-ocean">
+              <div>
+                <span class="font-label text-label-sm text-text-muted block">North / South</span>
+                <span id="reg-ns-val" class="font-mono text-mono-sm text-text-primary tabular-nums">19.3° N – 9.4° N</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-muted block">West / East</span>
+                <span id="reg-we-val" class="font-mono text-mono-sm text-text-primary tabular-nums">60.9° E – 75.3° E</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-muted block">Approx. Area</span>
+                <span id="reg-area-val" class="font-mono text-mono-sm text-primary-accent tabular-nums">1,684,200 km²</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-muted block">Date Range</span>
+                <span id="reg-date-val" class="font-mono text-mono-sm text-text-primary tabular-nums">2020-01 – 2024-12</span>
+              </div>
+            </div>
+
+            <!-- Ocean Area Parameters Grid -->
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Avg Temperature</span>
+                <span id="reg-quick-sst" class="font-mono text-headline-md text-text-primary tabular-nums">28.2 °C</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Avg Salinity</span>
+                <span id="reg-quick-sal" class="font-mono text-headline-md text-text-primary tabular-nums">36.1 PSU</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">Mean Current</span>
+                <span id="reg-quick-cur" class="font-mono text-title-md text-highlight tabular-nums">0.64 m/s · SW</span>
+              </div>
+              <div class="p-gutter-sm rounded bg-panel-elevated border border-border-ocean">
+                <span class="font-label text-label-sm text-text-secondary block">SST Anomaly</span>
+                <span id="reg-quick-anom" class="font-mono text-headline-md text-text-primary tabular-nums">+1.18 °C</span>
+              </div>
+            </div>
+
+            <button id="analyze-region-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-primary-accent text-on-primary-accent font-label text-label-lg hover:bg-highlight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">analytics</span>
+              <span data-design-text-token="label-lg">Analyze Selected Region</span>
+            </button>
+
+            <button id="ask-ai-region-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-panel-elevated text-primary-accent border border-primary-accent font-label text-label-lg hover:bg-primary-accent hover:text-on-primary-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-highlight transition-colors">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-lg">Ask Ocean AI About This Region</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+
+      <!-- RIGHT-SIDE FLOATING WINDY-STYLE LAYER RAIL -->
+      <aside aria-label="Ocean Parameter Layers" class="pointer-events-auto ml-auto flex flex-col items-end gap-gutter-xs">
+        <div id="ocean-layers-rail" class="flex flex-col gap-gutter-xs">
+          <!-- Populated dynamically with compact Windy-style pill/icon buttons -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- =========================================================
+         AI OCEAN ASSISTANT POPOVER DRAWER (ON DEMAND)
+         ========================================================= -->
+    <section id="ai-assistant-drawer" hidden aria-label="OceanMind AI Assistant" class="fixed right-4 top-16 z-40 w-80 sm:w-96 rounded-md bg-panel-bg border border-primary-accent shadow-2xl flex flex-col">
+      <header class="px-gutter-lg py-gutter-md border-b border-border-ocean flex items-center justify-between">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-md text-primary-accent" aria-hidden="true">auto_awesome</span>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-text-primary">OceanMind AI Assistant</h3>
+        </div>
+        <button id="ai-assistant-close" type="button" aria-label="Close AI Assistant" class="w-8 h-8 rounded bg-panel-elevated text-text-secondary hover:text-text-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="ai-context-banner" class="px-gutter-md py-gutter-xs bg-secondary-bg border-b border-border-ocean flex flex-wrap items-center gap-gutter-xs">
+        <span class="font-label text-label-sm text-highlight">Context:</span>
+        <span id="ai-context-summary" class="font-mono text-mono-sm text-text-secondary">Arabian Sea (14.52° N, 66.84° E) · SST · Copernicus</span>
+      </div>
+
+      <div id="ai-messages-list" class="p-gutter-md flex flex-col gap-gutter-sm max-h-60 overflow-y-auto ocean-scroll">
+        <div class="p-gutter-sm rounded bg-secondary-bg border border-border-ocean">
+          <p id="ai-lead-message" data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">
+            <strong class="text-primary-accent">Arabian Sea (14.52° N, 66.84° E):</strong> Surface temperature is <strong>28.4 °C</strong> (+1.42 °C above climatology). Select any ocean area to analyze regional trends.
+          </p>
+        </div>
+      </div>
+
+      <div class="px-gutter-md pb-gutter-sm flex flex-wrap gap-gutter-xs">
+        <button type="button" class="ai-sample-q px-gutter-sm py-1 rounded-full bg-panel-elevated border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-secondary hover:text-text-primary text-left">
+          What is happening in this selected region?
+        </button>
+        <button type="button" class="ai-sample-q px-gutter-sm py-1 rounded-full bg-panel-elevated border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-secondary hover:text-text-primary text-left">
+          How has temperature changed over five years?
+        </button>
+        <button type="button" class="ai-sample-q px-gutter-sm py-1 rounded-full bg-panel-elevated border border-border-ocean hover:border-primary-accent font-body text-body-sm text-text-secondary hover:text-text-primary text-left">
+          Compare historical and predicted conditions
+        </button>
+      </div>
+
+      <form id="ai-assistant-form" class="p-gutter-sm border-t border-border-ocean flex items-center gap-gutter-sm">
+        <input id="ai-assistant-input" type="text" placeholder="Ask about this ocean region..." class="flex-1 px-gutter-md py-gutter-xs rounded bg-secondary-bg text-text-primary placeholder:text-text-muted border border-border-ocean font-body text-body-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+        <button type="submit" aria-label="Send query" class="px-gutter-md py-gutter-xs rounded bg-primary-accent text-on-primary-accent font-label text-label-sm hover:bg-highlight">Ask</button>
+      </form>
+    </section>
+
+    <!-- =========================================================
+         REGIONAL ANALYSIS WORKSPACE MODAL (ON DEMAND)
+         ========================================================= -->
+    <div id="regional-analysis-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-region-title" class="fixed inset-0 z-50 bg-primary-bg/85 p-gutter-lg flex items-center justify-center">
+      <div class="w-full max-w-6xl max-h-[90vh] rounded-lg bg-secondary-bg border border-border-ocean shadow-2xl flex flex-col overflow-hidden">
+        <header class="px-gutter-xl py-gutter-md bg-panel-bg border-b border-border-ocean flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md text-primary-accent" aria-hidden="true">area_chart</span>
+              <h2 id="modal-region-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Regional Ocean Analysis — Arabian Sea Bounding Box</h2>
+            </div>
+            <p id="modal-region-subtitle" class="font-mono text-mono-sm text-text-secondary mt-0.5 tabular-nums">
+              19.3° N – 9.4° N · 60.9° E – 75.3° E · ~1,684,200 km² · Copernicus Marine &amp; ARGO
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="modal-ask-ai-btn" type="button" class="h-8 inline-flex items-center gap-gutter-xs px-gutter-md rounded bg-panel-elevated text-primary-accent border border-primary-accent font-label text-label-sm hover:bg-primary-accent hover:text-on-primary-accent">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">auto_awesome</span>
+              <span>Ask Ocean AI About This Region</span>
+            </button>
+            <button id="modal-close-btn" type="button" aria-label="Close regional analysis" class="w-8 h-8 rounded bg-panel-elevated text-text-secondary border border-border-ocean hover:text-text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="p-gutter-xl overflow-y-auto ocean-scroll flex flex-col gap-gutter-lg">
+          <div id="modal-dataset-notice" hidden class="p-gutter-md rounded bg-panel-elevated border border-warning flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-warning" aria-hidden="true">info</span>
+            <p id="modal-dataset-notice-text" class="font-body text-body-sm text-text-primary">
+              Only metrics supported by the selected dataset are displayed.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">Avg Temperature</span>
+              <span id="mod-avg-temp" class="font-mono text-headline-md text-text-primary tabular-nums">28.2 °C</span>
+            </div>
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">Min / Max Temp</span>
+              <span id="mod-minmax-temp" class="font-mono text-title-md text-primary-accent tabular-nums">25.8 / 30.4 °C</span>
+            </div>
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">Avg Salinity</span>
+              <span id="mod-avg-sal" class="font-mono text-headline-md text-text-primary tabular-nums">36.1 PSU</span>
+            </div>
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">Mean Current</span>
+              <span id="mod-cur" class="font-mono text-title-md text-highlight tabular-nums">0.64 m/s · 232°</span>
+            </div>
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">Sea Surface Height</span>
+              <span id="mod-ssh" class="font-mono text-headline-md text-text-primary tabular-nums">+0.38 m</span>
+            </div>
+            <div class="p-gutter-md rounded bg-panel-bg border border-border-ocean">
+              <span class="font-label text-label-sm text-text-secondary block">SST Anomaly</span>
+              <span id="mod-anom" class="font-mono text-title-md text-text-primary tabular-nums">+1.18 °C (Peak +1.9)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg">
+            <section class="lg:col-span-2 p-gutter-lg rounded-md bg-panel-bg border border-border-ocean flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <h3 class="font-title text-title-md text-text-primary">Regional Average: Historical vs. Predicted Conditions</h3>
+                  <p class="font-body text-body-sm text-text-secondary">Solid line: observed archive (2020–2024) · Dashed line: model-generated prediction (+7d)</p>
+                </div>
+                <div class="flex items-center gap-gutter-md font-label text-label-sm">
+                  <span class="inline-flex items-center gap-1 text-primary-accent"><span class="w-3 h-0.5 bg-primary-accent"></span> Observed</span>
+                  <span class="inline-flex items-center gap-1 text-warning"><span class="w-3 h-0.5 border-t-2 border-dashed border-warning"></span> Predicted</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 640 190" class="w-full h-48">
+                <line x1="45" y1="20" x2="620" y2="20" stroke="#1D4463" stroke-width="0.75"></line>
+                <line x1="45" y1="65" x2="620" y2="65" stroke="#1D4463" stroke-width="0.75" stroke-dasharray="3 3"></line>
+                <line x1="45" y1="110" x2="620" y2="110" stroke="#1D4463" stroke-width="0.75" stroke-dasharray="3 3"></line>
+                <line x1="45" y1="155" x2="620" y2="155" stroke="#1D4463" stroke-width="0.75"></line>
+                <text x="6" y="24" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">30°C</text>
+                <text x="6" y="69" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">28°C</text>
+                <text x="6" y="114" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">26°C</text>
+                <text x="6" y="158" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">24°C</text>
+                <text x="50" y="176" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">2020</text>
+                <text x="165" y="176" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">2021</text>
+                <text x="280" y="176" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">2022</text>
+                <text x="395" y="176" fill="#8292A5" font-family="Source Code Pro, monospace" font-size="11">2023</text>
+                <text x="495" y="176" fill="#47E3C1" font-family="Source Code Pro, monospace" font-size="11">2024 Latest</text>
+                <text x="575" y="176" fill="#F2B84B" font-family="Source Code Pro, monospace" font-size="11">Forecast</text>
+                <polygon points="510,58 565,46 620,40 620,66 565,68 510,58" fill="#F2B84B" opacity="0.16"></polygon>
+                <line x1="510" y1="15" x2="510" y2="160" stroke="#47E3C1" stroke-width="1.5" stroke-dasharray="4 3"></line>
+                <polyline points="50,118 105,94 165,108 220,82 280,96 340,70 395,85 455,62 510,58" fill="none" stroke="#00C9D8" stroke-width="2.5" stroke-linejoin="round"></polyline>
+                <polyline points="510,58 565,57 620,52" fill="none" stroke="#F2B84B" stroke-width="2.5" stroke-dasharray="6 4"></polyline>
+                <circle cx="510" cy="58" r="4" fill="#47E3C1" stroke="#F3F8FC" stroke-width="1.5"></circle>
+              </svg>
+            </section>
+
+            <section class="p-gutter-lg rounded-md bg-panel-bg border border-border-ocean flex flex-col gap-gutter-sm">
+              <h3 class="font-title text-title-md text-text-primary">Regional Spatial Heatmap</h3>
+              <p class="font-body text-body-sm text-text-secondary">Gridded SST &amp; anomaly hotspots inside bounding box</p>
+              <div class="flex-1 min-h-[140px] rounded bg-primary-bg border border-border-ocean p-gutter-sm grid grid-cols-5 grid-rows-4 gap-1">
+                <div class="rounded-sm bg-secondary-accent opacity-60"></div>
+                <div class="rounded-sm bg-primary-accent opacity-65"></div>
+                <div class="rounded-sm bg-highlight opacity-75"></div>
+                <div class="rounded-sm bg-warning opacity-80"></div>
+                <div class="rounded-sm bg-anomaly opacity-85"></div>
+                <div class="rounded-sm bg-secondary-accent opacity-70"></div>
+                <div class="rounded-sm bg-primary-accent opacity-80"></div>
+                <div class="rounded-sm bg-warning opacity-75"></div>
+                <div class="rounded-sm bg-anomaly opacity-90"></div>
+                <div class="rounded-sm bg-warning opacity-75"></div>
+                <div class="rounded-sm bg-primary-accent opacity-65"></div>
+                <div class="rounded-sm bg-highlight opacity-70"></div>
+                <div class="rounded-sm bg-primary-accent opacity-80"></div>
+                <div class="rounded-sm bg-warning opacity-70"></div>
+                <div class="rounded-sm bg-highlight opacity-65"></div>
+                <div class="rounded-sm bg-secondary-accent opacity-55"></div>
+                <div class="rounded-sm bg-primary-accent opacity-60"></div>
+                <div class="rounded-sm bg-highlight opacity-65"></div>
+                <div class="rounded-sm bg-primary-accent opacity-70"></div>
+                <div class="rounded-sm bg-secondary-accent opacity-60"></div>
+              </div>
+              <div class="flex items-center justify-between font-mono text-mono-sm text-text-secondary">
+                <span>25.8 °C</span>
+                <span>28.2 °C</span>
+                <span>30.4 °C</span>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         BOTTOM-RIGHT LEGEND + BOTTOM EDGE OCEAN TIME MACHINE (WINDY-STYLE)
+         ========================================================= -->
+    <footer class="relative z-20 px-page-margin pb-page-margin flex flex-col gap-gutter-sm pointer-events-none">
+
+      <!-- Bottom-Left Quick Prompt & Bottom-Right Zoom + Color Legend -->
+      <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+        <!-- Quick Basin / Select Hint Pill (keeps map 100% clear until user selects) -->
+        <div id="map-quick-hint" class="pointer-events-auto flex flex-wrap items-center gap-gutter-xs rounded-full bg-panel-bg border border-border-ocean px-gutter-md py-gutter-xs shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-primary-accent" aria-hidden="true"></span>
+          <span id="hud-coords" class="font-mono text-mono-sm text-text-primary tabular-nums">14.52° N, 66.84° E</span>
+          <span class="text-text-muted">·</span>
+          <span class="font-body text-body-sm text-text-secondary">Click map or use <strong class="text-primary-accent">Select Area</strong> to inspect ocean parameters</span>
+        </div>
+
+        <!-- Bottom-Right Zoom + Active Color Legend -->
+        <div class="pointer-events-auto flex items-center gap-gutter-sm ml-auto">
+          <div class="rounded-full bg-panel-bg border border-border-ocean p-gutter-xs flex items-center gap-gutter-xs shadow-lg">
+            <button id="map-zoom-in" type="button" aria-label="Zoom in" class="w-7 h-7 rounded-full bg-panel-elevated text-text-primary hover:text-primary-accent flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">add</span>
+            </button>
+            <button id="map-zoom-out" type="button" aria-label="Zoom out" class="w-7 h-7 rounded-full bg-panel-elevated text-text-primary hover:text-primary-accent flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">remove</span>
+            </button>
+            <button id="map-reset-view" type="button" aria-label="Reset view to Indian Ocean" class="w-7 h-7 rounded-full bg-panel-elevated text-text-secondary hover:text-highlight flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+
+          <div class="rounded-full bg-panel-bg border border-border-ocean px-gutter-md py-gutter-xs flex items-center gap-gutter-sm shadow-lg">
+            <span id="legend-layer-name" class="font-label text-label-sm text-text-primary">SST</span>
+            <div id="legend-gradient-bar" class="h-2.5 w-28 sm:w-36 rounded-full border border-border-ocean" style="background: linear-gradient(90deg, #0B2235 0%, #268BCE 28%, #00C9D8 52%, #47E3C1 72%, #F2B84B 88%, #F16B65 100%);"></div>
+            <div id="legend-ticks" class="flex items-center gap-gutter-sm font-mono text-mono-sm text-text-secondary tabular-nums">
+              <span>18°</span>
+              <span>26°</span>
+              <span>32°C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Windy-Style Ocean Time Machine Dock -->
+      <section aria-label="Ocean Time Machine" class="pointer-events-auto w-full rounded-md bg-secondary-bg border border-border-ocean px-gutter-md py-gutter-sm flex flex-wrap items-center gap-gutter-md shadow-2xl">
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button id="timeline-prev" type="button" aria-label="Previous timestep" class="w-8 h-8 rounded-full bg-panel-elevated text-text-secondary border border-border-ocean hover:text-text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_previous</span>
+          </button>
+          <button id="timeline-play-btn" type="button" aria-label="Play timeline animation" class="w-9 h-9 rounded-full bg-primary-accent text-on-primary-accent hover:bg-highlight flex items-center justify-center transition-colors">
+            <span id="timeline-play-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">play_arrow</span>
+          </button>
+          <button id="timeline-next" type="button" aria-label="Next timestep" class="w-8 h-8 rounded-full bg-panel-elevated text-text-secondary border border-border-ocean hover:text-text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_next</span>
+          </button>
+          <button id="timeline-speed-btn" type="button" aria-label="Playback speed" class="px-gutter-sm h-8 rounded-full bg-panel-elevated text-text-primary border border-border-ocean font-mono text-mono-sm hover:border-primary-accent tabular-nums">
+            1x
+          </button>
+        </div>
+
+        <div class="flex-1 min-w-[200px] flex flex-col gap-0.5">
+          <input id="timeline-slider" type="range" min="0" max="100" value="72" aria-label="Ocean timeline scrubber" class="time-slider w-full">
+          <div class="flex items-center justify-between font-mono text-mono-sm text-text-muted tabular-nums">
+            <span>2020</span>
+            <span>2022</span>
+            <span class="text-highlight">2024-12-14 (Latest Observed)</span>
+            <span class="text-warning">Forecast (+7d)</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm shrink-0 min-w-0">
+          <div class="flex items-center gap-gutter-xs px-gutter-md py-1 rounded-full bg-panel-bg border border-border-ocean min-w-0">
+            <span id="timeline-status-dot" class="w-2 h-2 rounded-full bg-highlight shrink-0" aria-hidden="true"></span>
+            <span id="timeline-timestamp-label" class="font-mono text-mono-sm text-text-primary tabular-nums">2024-12-14 18:00 UTC · Observed</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <label for="timeline-date-input" class="sr-only">Select date</label>
+            <input id="timeline-date-input" type="date" min="2020-01-01" max="2024-12-21" value="2024-12-14" class="px-gutter-sm py-1 rounded-full bg-panel-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none">
+            <label for="timeline-time-select" class="sr-only">Select UTC time</label>
+            <select id="timeline-time-select" class="pl-gutter-sm pr-7 py-1 rounded-full bg-panel-bg text-text-primary border border-border-ocean font-mono text-mono-sm focus:border-primary-accent focus-visible:ring-2 focus-visible:ring-primary focus:outline-none cursor-pointer">
+              <option value="00:00">00:00 UTC</option>
+              <option value="03:00">03:00 UTC</option>
+              <option value="06:00">06:00 UTC</option>
+              <option value="09:00">09:00 UTC</option>
+              <option value="12:00">12:00 UTC</option>
+              <option value="15:00">15:00 UTC</option>
+              <option value="18:00" selected>18:00 UTC</option>
+              <option value="21:00">21:00 UTC</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </footer>
+
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE WINDY-STYLE MAP, DRAW-TO-SELECT & TIME MACHINE SCRIPT
+       ========================================================= -->
+  <script>
+    (function () {
+      const LAYERS = [
+        { id: 'sst', short: 'SST', name: 'Sea Surface Temp', unit: '°C', icon: 'thermostat', status: 'available', range: ['18°', '26°', '32°C'], gradient: 'linear-gradient(90deg, #0B2235 0%, #268BCE 28%, #00C9D8 52%, #47E3C1 72%, #F2B84B 88%, #F16B65 100%)' },
+        { id: 'subsurface', short: 'Subsurface', name: 'Subsurface Temp', unit: '°C', icon: 'waves', status: 'available', range: ['4°', '16°', '28°C'], gradient: 'linear-gradient(90deg, #071827 0%, #268BCE 50%, #47E3C1 100%)' },
+        { id: 'salinity', short: 'Salinity', name: 'Salinity', unit: 'PSU', icon: 'water_drop', status: 'available', range: ['32', '35', '37.5 PSU'], gradient: 'linear-gradient(90deg, #0B2235 0%, #268BCE 40%, #47E3C1 100%)' },
+        { id: 'currents', short: 'Currents', name: 'Ocean Currents', unit: 'm/s', icon: 'air', status: 'available', range: ['0.0', '0.8', '1.8 m/s'], gradient: 'linear-gradient(90deg, #102C42 0%, #00C9D8 60%, #47E3C1 100%)' },
+        { id: 'ssh', short: 'SSH', name: 'Sea Surface Height', unit: 'm', icon: 'height', status: 'available', range: ['-0.6', '0.0', '+0.8 m'], gradient: 'linear-gradient(90deg, #268BCE 0%, #102C42 50%, #47E3C1 100%)' },
+        { id: 'pressure', short: 'Pressure', name: 'Pressure / Depth', unit: 'dbar', icon: 'compress', status: 'available', range: ['0', '500', '1000 dbar'], gradient: 'linear-gradient(90deg, #47E3C1 0%, #268BCE 50%, #0B2235 100%)' },
+        { id: 'sst_anomaly', short: 'Anomaly', name: 'SST Anomaly', unit: '°C', icon: 'warning', status: 'available', range: ['-2.0', '0.0', '+2.5°C'], gradient: 'linear-gradient(90deg, #268BCE 0%, #102C42 45%, #F2B84B 75%, #F16B65 100%)' },
+        { id: 'chlorophyll', short: 'Chl-a', name: 'Chlorophyll-a', unit: 'mg/m³', icon: 'eco', status: 'pending', range: ['0.05', '0.5', '5.0'], gradient: 'linear-gradient(90deg, #071827 0%, #47E3C1 100%)' },
+        { id: 'sea_ice', short: 'Sea Ice', name: 'Sea Ice', unit: '%', icon: 'ac_unit', status: 'unavailable', range: ['0', '50', '100%'], gradient: 'linear-gradient(90deg, #0B2235 0%, #F3F8FC 100%)' }
+      ];
+
+      let activeLayerId = 'sst';
+      let currentMode = 'latest';
+      let currentSource = 'copernicus';
+      let isPlaying = false;
+      let playSpeed = 1;
+      let playTimer = null;
+      let selectedLocation = { lat: 14.52, lon: 66.84, region: 'Arabian Sea' };
+
+      const layersRailEl = document.getElementById('ocean-layers-rail');
+      const legendNameEl = document.getElementById('legend-layer-name');
+      const legendBarEl = document.getElementById('legend-gradient-bar');
+      const legendTicksEl = document.getElementById('legend-ticks');
+
+      function renderLayersRail() {
+        layersRailEl.innerHTML = '';
+        LAYERS.forEach(layer => {
+          const isActive = layer.id === activeLayerId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = `${layer.name} (${layer.unit})`;
+          btn.className = isActive
+            ? 'h-9 px-gutter-md rounded-full bg-primary-accent text-on-primary-accent font-label text-label-sm shadow-lg flex items-center gap-gutter-xs transition-colors'
+            : 'h-9 px-gutter-md rounded-full bg-panel-bg text-text-primary border border-border-ocean hover:border-primary-accent font-label text-label-sm shadow-lg flex items-center gap-gutter-xs transition-colors';
+
+          btn.innerHTML = `
+            <span class="hidden sm:inline">${layer.short}</span>
+            <span class="material-symbols-outlined text-title-md ${isActive ? 'text-on-primary-accent' : 'text-primary-accent'}" aria-hidden="true">${layer.icon}</span>
+          `;
+          btn.addEventListener('click', () => selectLayer(layer.id));
+          layersRailEl.appendChild(btn);
+        });
+      }
+
+      function selectLayer(id) {
+        activeLayerId = id;
+        const layer = LAYERS.find(l => l.id === id);
+        if (!layer) return;
+        legendNameEl.textContent = layer.short;
+        legendBarEl.style.background = layer.gradient;
+        legendTicksEl.innerHTML = layer.range.map(t => `<span>${t}</span>`).join('');
+        renderLayersRail();
+        drawHeatmap();
+      }
+
+      // Floating Inspector Card & Region Selection
+      const svgEl = document.getElementById('indian-ocean-svg');
+      const markerEl = document.getElementById('selected-location-marker');
+      const regionLayer = document.getElementById('region-selection-layer');
+      const selRect = document.getElementById('selection-rect');
+      const selRectInner = document.getElementById('selection-rect-inner');
+      const selBadge = document.getElementById('selection-bbox-badge');
+      const selBboxText = document.getElementById('selection-bbox-text');
+      const handles = document.querySelectorAll('.selection-handle');
+
+      const inspectorCard = document.getElementById('floating-inspector-card');
+      const pointBody = document.getElementById('point-inspector-body');
+      const regionBody = document.getElementById('region-inspector-body');
+      const rightPanelTitle = document.getElementById('right-panel-title');
+      const rightPanelIcon = document.getElementById('right-panel-icon');
+
+      const selectAreaBtn = document.getElementById('select-area-btn');
+      const reselectAreaBtn = document.getElementById('reselect-area-btn');
+      const clearAreaBtn = document.getElementById('clear-area-btn');
+      const areaPopover = document.getElementById('area-selection-popover');
+
+      let areaSelectMode = false;
+      let hasSelectedRegion = false;
+      let dragState = null;
+      let bboxSvg = { x: 430, y: 175, w: 215, h: 150 };
+      let regionLabel = 'Arabian Sea Bounding Box';
+
+      function svgToLatLon(x, y) { return { lon: 32 + (x / 1280) * 86, lat: 31 - (y / 900) * 64 }; }
+      function latLonToSvg(lat, lon) { return { x: ((lon - 32) / 86) * 1280, y: ((31 - lat) / 64) * 900 }; }
+      function fmtLat(v) { return `${Math.abs(v).toFixed(1)}° ${v >= 0 ? 'N' : 'S'}`; }
+      function fmtLon(v) { return `${Math.abs(v).toFixed(1)}° ${v >= 0 ? 'E' : 'W'}`; }
+
+      function getRegionBounds() {
+        const nw = svgToLatLon(bboxSvg.x, bboxSvg.y);
+        const se = svgToLatLon(bboxSvg.x + bboxSvg.w, bboxSvg.y + bboxSvg.h);
+        const north = nw.lat, south = se.lat, west = nw.lon, east = se.lon;
+        const midLatRad = ((north + south) / 2) * (Math.PI / 180);
+        const areaKm2 = Math.round(Math.abs(north - south) * 111.32 * Math.abs(east - west) * 111.32 * Math.cos(midLatRad));
+        return { north, south, west, east, areaKm2 };
+      }
+
+      function renderSelectionBox() {
+        const { x, y, w, h } = bboxSvg;
+        selRect.setAttribute('x', x); selRect.setAttribute('y', y);
+        selRect.setAttribute('width', w); selRect.setAttribute('height', h);
+        selRectInner.setAttribute('x', x); selRectInner.setAttribute('y', y);
+        selRectInner.setAttribute('width', w); selRectInner.setAttribute('height', h);
+        selBadge.setAttribute('transform', `translate(${x}, ${Math.max(8, y - 24)})`);
+        const handlePos = {
+          nw: [x - 5, y - 5], n: [x + w / 2 - 5, y - 5], ne: [x + w - 5, y - 5],
+          e: [x + w - 5, y + h / 2 - 5], se: [x + w - 5, y + h - 5], s: [x + w / 2 - 5, y + h - 5],
+          sw: [x - 5, y + h - 5], w: [x - 5, y + h / 2 - 5]
+        };
+        handles.forEach(el => {
+          const [hx, hy] = handlePos[el.dataset.handle];
+          el.setAttribute('x', hx); el.setAttribute('y', hy);
+        });
+        const b = getRegionBounds();
+        selBboxText.textContent = `${fmtLat(b.north)}–${fmtLat(b.south)} · ${fmtLon(b.west)}–${fmtLon(b.east)}`;
+        document.getElementById('bbox-north-in').value = b.north.toFixed(1);
+        document.getElementById('bbox-south-in').value = b.south.toFixed(1);
+        document.getElementById('bbox-west-in').value = b.west.toFixed(1);
+        document.getElementById('bbox-east-in').value = b.east.toFixed(1);
+      }
+
+      function updateLocationInspector() {
+        const sliderVal = Number(document.getElementById('timeline-slider').value);
+        const lat = selectedLocation.lat, lon = selectedLocation.lon;
+        const latStr = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}`;
+        const lonStr = `${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`;
+        document.getElementById('hud-coords').textContent = `${latStr}, ${lonStr}`;
+        document.getElementById('loc-coords-val').textContent = `${latStr}, ${lonStr}`;
+        if (!hasSelectedRegion) document.getElementById('loc-region-label').textContent = selectedLocation.region;
+
+        const timeDelta = (sliderVal - 72) * 0.018;
+        const baseTemp = (29.2 - Math.abs(lat) * 0.14 + (lon > 80 ? 0.6 : -0.3) + timeDelta).toFixed(1);
+        const baseSal = (lon < 76 ? 36.1 - Math.abs(lat) * 0.03 : 33.4 + Math.abs(lat) * 0.04).toFixed(1);
+        const curSpeed = (0.45 + Math.abs(Math.sin((lat + lon + sliderVal) * 0.12)) * 0.65).toFixed(2);
+        const anom = (0.85 + Math.cos(lat * 0.15) * 0.72 + timeDelta * 0.5).toFixed(2);
+
+        document.getElementById('card-temp-val').textContent = currentSource === 'nasa' ? 'Unavailable' : `${baseTemp} °C`;
+        document.getElementById('card-sal-val').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : `${baseSal} PSU`;
+        document.getElementById('card-cur-speed').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : `${curSpeed} m/s`;
+        document.getElementById('card-anom-val').textContent = currentSource === 'nasa' ? 'Unavailable' : `${Number(anom) >= 0 ? '+' : ''}${anom} °C`;
+      }
+
+      function updateRegionInspector() {
+        if (!hasSelectedRegion) return;
+        const b = getRegionBounds();
+        const sliderVal = Number(document.getElementById('timeline-slider').value);
+        const timeDelta = (sliderVal - 72) * 0.018;
+        const midLat = (b.north + b.south) / 2;
+        const midLon = (b.west + b.east) / 2;
+
+        const avgTemp = (28.9 - Math.abs(midLat) * 0.12 + timeDelta).toFixed(1);
+        const minTemp = (Number(avgTemp) - 2.4).toFixed(1);
+        const maxTemp = (Number(avgTemp) + 2.2).toFixed(1);
+        const avgSal = (midLon < 76 ? 36.1 : 33.6).toFixed(1);
+        const anom = (1.12 + Math.cos(midLat * 0.12) * 0.35 + timeDelta * 0.4).toFixed(2);
+
+        document.getElementById('reg-ns-val').textContent = `${fmtLat(b.north)} – ${fmtLat(b.south)}`;
+        document.getElementById('reg-we-val').textContent = `${fmtLon(b.west)} – ${fmtLon(b.east)}`;
+        document.getElementById('reg-area-val').textContent = `${b.areaKm2.toLocaleString()} km²`;
+        document.getElementById('reg-date-val').textContent = currentMode === 'forecast' ? '2024-12-14 – +7d' : '2020-01 – 2024-12';
+        document.getElementById('reg-quick-sst').textContent = currentSource === 'nasa' ? 'Unavailable' : `${avgTemp} °C`;
+        document.getElementById('reg-quick-sal').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : `${avgSal} PSU`;
+        document.getElementById('reg-quick-cur').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : '0.64 m/s · SW';
+        document.getElementById('reg-quick-anom').textContent = currentSource === 'nasa' ? 'Unavailable' : `${Number(anom) >= 0 ? '+' : ''}${anom} °C`;
+
+        regionLabel = document.getElementById('region-name-input').value || 'Custom Ocean Region';
+        document.getElementById('modal-region-title').textContent = `Regional Ocean Analysis — ${regionLabel}`;
+        document.getElementById('modal-region-subtitle').textContent =
+          `${fmtLat(b.north)} – ${fmtLat(b.south)} · ${fmtLon(b.west)} – ${fmtLon(b.east)} · ~${b.areaKm2.toLocaleString()} km²`;
+
+        document.getElementById('mod-avg-temp').textContent = currentSource === 'nasa' ? 'Unavailable' : `${avgTemp} °C`;
+        document.getElementById('mod-minmax-temp').textContent = currentSource === 'nasa' ? 'Unavailable' : `${minTemp} / ${maxTemp} °C`;
+        document.getElementById('mod-avg-sal').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : `${avgSal} PSU`;
+        document.getElementById('mod-cur').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : '0.64 m/s · 232°';
+        document.getElementById('mod-ssh').textContent = (currentSource === 'noaa' || currentSource === 'nasa') ? 'Unavailable' : '+0.38 m';
+        document.getElementById('mod-anom').textContent = currentSource === 'nasa' ? 'Unavailable' : `+${anom} °C (Peak +${(Number(anom) + 0.7).toFixed(1)})`;
+      }
+
+      function activateRegionMode(label) {
+        hasSelectedRegion = true;
+        if (label) document.getElementById('region-name-input').value = label;
+        regionLayer.hidden = false;
+        reselectAreaBtn.hidden = false;
+        clearAreaBtn.hidden = false;
+        inspectorCard.hidden = false;
+        pointBody.hidden = true;
+        regionBody.hidden = false;
+        rightPanelIcon.textContent = 'crop_free';
+        rightPanelTitle.textContent = 'Selected Ocean Area';
+        document.getElementById('loc-region-label').textContent = 'Ocean Area Parameters';
+        renderSelectionBox();
+        updateRegionInspector();
+      }
+
+      function clearRegionSelection() {
+        hasSelectedRegion = false;
+        regionLayer.hidden = true;
+        reselectAreaBtn.hidden = true;
+        clearAreaBtn.hidden = true;
+        inspectorCard.hidden = true;
+      }
+
+      function setAreaSelectMode(active) {
+        areaSelectMode = active;
+        selectAreaBtn.setAttribute('aria-pressed', String(active));
+        areaPopover.hidden = !active;
+      }
+
+      selectAreaBtn.addEventListener('click', () => setAreaSelectMode(!areaSelectMode));
+      reselectAreaBtn.addEventListener('click', () => setAreaSelectMode(true));
+      clearAreaBtn.addEventListener('click', () => { clearRegionSelection(); setAreaSelectMode(false); });
+      document.getElementById('close-inspector-btn').addEventListener('click', () => { inspectorCard.hidden = true; });
+
+      const selMethodBtns = document.querySelectorAll('.sel-method-btn');
+      selMethodBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = btn.dataset.selMethod;
+          selMethodBtns.forEach(b => {
+            b.className = b.dataset.selMethod === m
+              ? 'sel-method-btn px-gutter-xs py-1 rounded-sm bg-primary-accent text-on-primary-accent font-label text-label-sm'
+              : 'sel-method-btn px-gutter-xs py-1 rounded-sm text-text-secondary hover:text-text-primary font-label text-label-sm';
+          });
+          document.getElementById('sel-method-draw').hidden = m !== 'draw';
+          document.getElementById('sel-method-manual').hidden = m !== 'manual';
+          document.getElementById('sel-method-presets').hidden = m !== 'presets';
+        });
+      });
+
+      document.getElementById('sel-method-manual').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const n = parseFloat(document.getElementById('bbox-north-in').value);
+        const s = parseFloat(document.getElementById('bbox-south-in').value);
+        const w = parseFloat(document.getElementById('bbox-west-in').value);
+        const ea = parseFloat(document.getElementById('bbox-east-in').value);
+        const p1 = latLonToSvg(Math.max(n, s), Math.min(w, ea));
+        const p2 = latLonToSvg(Math.min(n, s), Math.max(w, ea));
+        bboxSvg = { x: Math.max(20, p1.x), y: Math.max(20, p1.y), w: Math.max(40, p2.x - p1.x), h: Math.max(40, p2.y - p1.y) };
+        activateRegionMode('Custom Coordinate Region');
+        setAreaSelectMode(false);
+      });
+
+      const PRESETS = {
+        arabian: { n: 22, s: 8, w: 54, e: 75, label: 'Arabian Sea Basin' },
+        bengal: { n: 21, s: 6, w: 80, e: 96, label: 'Bay of Bengal' },
+        equatorial: { n: 5, s: -5, w: 52, e: 92, label: 'Equatorial Indian Ocean' },
+        somali: { n: 12, s: 2, w: 46, e: 60, label: 'Somali Upwelling Zone' }
+      };
+      document.querySelectorAll('.preset-region-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          const p1 = latLonToSvg(p.n, p.w);
+          const p2 = latLonToSvg(p.s, p.e);
+          bboxSvg = { x: p1.x, y: p1.y, w: p2.x - p1.x, h: p2.y - p1.y };
+          activateRegionMode(p.label);
+          setAreaSelectMode(false);
+        });
+      });
+
+      function getSvgPoint(e) {
+        const rect = svgEl.getBoundingClientRect();
+        return { x: ((e.clientX - rect.left) / rect.width) * 1280, y: ((e.clientY - rect.top) / rect.height) * 900 };
+      }
+
+      handles.forEach(h => {
+        h.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          const pt = getSvgPoint(e);
+          dragState = { type: 'resize', handle: h.dataset.handle, startX: pt.x, startY: pt.y, orig: { ...bboxSvg } };
+        });
+      });
+
+      selRect.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        const pt = getSvgPoint(e);
+        dragState = { type: 'move', startX: pt.x, startY: pt.y, orig: { ...bboxSvg } };
+      });
+
+      svgEl.addEventListener('mousedown', (e) => {
+        if (!areaSelectMode) return;
+        const pt = getSvgPoint(e);
+        dragState = { type: 'draw', startX: pt.x, startY: pt.y };
+        bboxSvg = { x: pt.x, y: pt.y, w: 1, h: 1 };
+        regionLayer.hidden = false;
+        renderSelectionBox();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragState) return;
+        const pt = getSvgPoint(e);
+        if (dragState.type === 'draw') {
+          bboxSvg = {
+            x: Math.min(dragState.startX, pt.x), y: Math.min(dragState.startY, pt.y),
+            w: Math.max(12, Math.abs(pt.x - dragState.startX)), h: Math.max(12, Math.abs(pt.y - dragState.startY))
+          };
+          renderSelectionBox();
+        } else if (dragState.type === 'move') {
+          bboxSvg.x = Math.max(0, Math.min(1280 - bboxSvg.w, dragState.orig.x + (pt.x - dragState.startX)));
+          bboxSvg.y = Math.max(0, Math.min(900 - bboxSvg.h, dragState.orig.y + (pt.y - dragState.startY)));
+          renderSelectionBox(); updateRegionInspector();
+        } else if (dragState.type === 'resize') {
+          const o = dragState.orig, dx = pt.x - dragState.startX, dy = pt.y - dragState.startY;
+          let { x, y, w, h } = o;
+          const hnd = dragState.handle;
+          if (hnd.includes('e')) w = Math.max(40, o.w + dx);
+          if (hnd.includes('s')) h = Math.max(40, o.h + dy);
+          if (hnd.includes('w')) { x = Math.min(o.x + o.w - 40, o.x + dx); w = o.x + o.w - x; }
+          if (hnd.includes('n')) { y = Math.min(o.y + o.h - 40, o.y + dy); h = o.y + o.h - y; }
+          bboxSvg = { x, y, w, h };
+          renderSelectionBox(); updateRegionInspector();
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragState) return;
+        const wasDraw = dragState.type === 'draw';
+        dragState = null;
+        if (wasDraw && bboxSvg.w > 20 && bboxSvg.h > 20) {
+          activateRegionMode('Custom Ocean Region');
+          setAreaSelectMode(false);
+        }
+      });
+
+      svgEl.addEventListener('click', (e) => {
+        if (areaSelectMode || dragState) return;
+        const pt = getSvgPoint(e);
+        markerEl.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
+        const { lat, lon } = svgToLatLon(pt.x, pt.y);
+        let region = 'Indian Ocean Basin';
+        if (lat > 5 && lon < 76) region = 'Arabian Sea';
+        else if (lat > 5 && lon >= 76 && lon < 98) region = 'Bay of Bengal';
+        else if (Math.abs(lat) <= 5) region = 'Equatorial Indian Ocean';
+        selectedLocation = { lat, lon, region };
+        hasSelectedRegion = false;
+        inspectorCard.hidden = false;
+        regionBody.hidden = true;
+        pointBody.hidden = false;
+        rightPanelIcon.textContent = 'location_on';
+        rightPanelTitle.textContent = 'Selected Ocean Location';
+        updateLocationInspector();
+      });
+
+      const regModal = document.getElementById('regional-analysis-modal');
+      document.getElementById('analyze-region-btn').addEventListener('click', () => { updateRegionInspector(); regModal.hidden = false; });
+      document.getElementById('modal-close-btn').addEventListener('click', () => { regModal.hidden = true; });
+
+      const modeBtns = document.querySelectorAll('.time-mode-btn');
+      const tsLabel = document.getElementById('timeline-timestamp-label');
+      const tsDot = document.getElementById('timeline-status-dot');
+      const dateInputEl = document.getElementById('timeline-date-input');
+      const timeSelectEl = document.getElementById('timeline-time-select');
+      const sliderEl = document.getElementById('timeline-slider');
+      const locDataBadge = document.getElementById('loc-data-badge');
+
+      const MIN_MS = Date.UTC(2020, 0, 1, 0, 0);
+      const LATEST_MS = Date.UTC(2024, 11, 14, 18, 0);
+      const MAX_MS = Date.UTC(2024, 11, 21, 18, 0);
+
+      function updateModePills(mode) {
+        currentMode = mode;
+        modeBtns.forEach(b => {
+          const active = b.dataset.timeMode === mode;
+          b.className = active
+            ? 'time-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm bg-primary-accent text-on-primary-accent transition-colors'
+            : 'time-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm text-text-secondary hover:text-text-primary transition-colors';
+        });
+      }
+
+      function applyDateTime(dateStr, timeStr, syncSlider = true) {
+        if (!dateStr) return;
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const [hh, mm] = (timeStr || '18:00').split(':').map(Number);
+        const dtMs = Date.UTC(y, m - 1, d, hh, mm);
+
+        let mode = 'latest';
+        if (dtMs < LATEST_MS) mode = 'historical';
+        else if (dtMs > LATEST_MS) mode = 'forecast';
+
+        updateModePills(mode);
+        const formatted = `${dateStr} ${timeStr || '18:00'} UTC`;
+
+        if (mode === 'historical') {
+          tsDot.className = 'w-2 h-2 rounded-full bg-primary-accent shrink-0';
+          tsLabel.textContent = `${formatted} · Archive`;
+          locDataBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-panel-elevated text-primary-accent border border-border-ocean font-label text-label-sm shrink-0';
+          locDataBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary-accent" aria-hidden="true"></span><span data-design-text-token="label-sm">Archive</span>';
+        } else if (mode === 'latest') {
+          tsDot.className = 'w-2 h-2 rounded-full bg-highlight shrink-0';
+          tsLabel.textContent = `${formatted} · Observed`;
+          locDataBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-panel-elevated text-highlight border border-border-ocean font-label text-label-sm shrink-0';
+          locDataBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-highlight" aria-hidden="true"></span><span data-design-text-token="label-sm">Observed</span>';
+        } else {
+          tsDot.className = 'w-2 h-2 rounded-full bg-warning shrink-0';
+          tsLabel.textContent = `${formatted} · Forecast`;
+          locDataBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-warning text-on-warning font-label text-label-sm shrink-0';
+          locDataBadge.innerHTML = '<span data-design-text-token="label-sm">Predicted</span>';
+        }
+
+        if (syncSlider) {
+          if (dtMs <= LATEST_MS) {
+            const ratio = Math.max(0, Math.min(1, (dtMs - MIN_MS) / (LATEST_MS - MIN_MS)));
+            sliderEl.value = Math.round(ratio * 72);
+          } else {
+            const ratio = Math.max(0, Math.min(1, (dtMs - LATEST_MS) / (MAX_MS - LATEST_MS)));
+            sliderEl.value = Math.round(72 + ratio * 28);
+          }
+        }
+        updateLocationInspector();
+        updateRegionInspector();
+      }
+
+      function syncDateTimeFromSlider(val) {
+        let dtMs;
+        if (val <= 72) {
+          dtMs = MIN_MS + (val / 72) * (LATEST_MS - MIN_MS);
+        } else {
+          dtMs = LATEST_MS + ((val - 72) / 28) * (MAX_MS - LATEST_MS);
+        }
+        const dt = new Date(dtMs);
+        const dateStr = dt.toISOString().slice(0, 10);
+        const hourSnap = Math.floor(dt.getUTCHours() / 3) * 3;
+        const timeStr = `${String(hourSnap).padStart(2, '0')}:00`;
+        dateInputEl.value = dateStr;
+        timeSelectEl.value = timeStr;
+        applyDateTime(dateStr, timeStr, false);
+      }
+
+      function setTimeMode(mode) {
+        if (mode === 'historical') {
+          dateInputEl.value = '2024-06-15';
+          timeSelectEl.value = '12:00';
+        } else if (mode === 'latest') {
+          dateInputEl.value = '2024-12-14';
+          timeSelectEl.value = '18:00';
+        } else {
+          dateInputEl.value = '2024-12-16';
+          timeSelectEl.value = '18:00';
+        }
+        applyDateTime(dateInputEl.value, timeSelectEl.value, true);
+      }
+
+      modeBtns.forEach(b => b.addEventListener('click', () => setTimeMode(b.dataset.timeMode)));
+      dateInputEl.addEventListener('change', () => applyDateTime(dateInputEl.value, timeSelectEl.value, true));
+      timeSelectEl.addEventListener('change', () => applyDateTime(dateInputEl.value, timeSelectEl.value, true));
+      document.getElementById('data-source-select').addEventListener('change', (e) => {
+        currentSource = e.target.value; updateLocationInspector(); updateRegionInspector();
+      });
+      sliderEl.addEventListener('input', () => syncDateTimeFromSlider(Number(sliderEl.value)));
+
+      document.getElementById('timeline-prev').addEventListener('click', () => {
+        const v = Math.max(0, Number(sliderEl.value) - 2);
+        sliderEl.value = v;
+        syncDateTimeFromSlider(v);
+      });
+      document.getElementById('timeline-next').addEventListener('click', () => {
+        const v = Math.min(100, Number(sliderEl.value) + 2);
+        sliderEl.value = v;
+        syncDateTimeFromSlider(v);
+      });
+
+      const playBtn = document.getElementById('timeline-play-btn');
+      const playIcon = document.getElementById('timeline-play-icon');
+      playBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        if (isPlaying) {
+          playTimer = setInterval(() => {
+            let v = Number(sliderEl.value) + playSpeed;
+            if (v > 100) v = 0;
+            sliderEl.value = v;
+            syncDateTimeFromSlider(v);
+          }, 250);
+        } else {
+          clearInterval(playTimer);
+        }
+      });
+
+      document.getElementById('timeline-speed-btn').addEventListener('click', (e) => {
+        playSpeed = playSpeed === 1 ? 2 : playSpeed === 2 ? 4 : 1;
+        e.target.textContent = `${playSpeed}x`;
+      });
+
+      const aiDrawer = document.getElementById('ai-assistant-drawer');
+      const aiMessages = document.getElementById('ai-messages-list');
+      function openAiWithRegionContext() {
+        const layerObj = LAYERS.find(l => l.id === activeLayerId);
+        if (hasSelectedRegion) {
+          const b = getRegionBounds();
+          const avgT = document.getElementById('reg-quick-sst').textContent;
+          const anom = document.getElementById('reg-quick-anom').textContent;
+          document.getElementById('ai-context-summary').textContent =
+            `${regionLabel} (${fmtLat(b.north)}–${fmtLat(b.south)}, ${fmtLon(b.west)}–${fmtLon(b.east)}) · ${layerObj.short} · ${currentSource.toUpperCase()}`;
+          document.getElementById('ai-lead-message').innerHTML =
+            `<strong class="text-primary-accent">${regionLabel}:</strong> Mean SST is <strong>${avgT}</strong> (${anom} anomaly) across ~${b.areaKm2.toLocaleString()} km².`;
+        }
+        aiDrawer.hidden = false;
+      }
+
+      document.getElementById('ai-assistant-toggle').addEventListener('click', () => {
+        if (aiDrawer.hidden) openAiWithRegionContext();
+        else aiDrawer.hidden = true;
+      });
+      document.getElementById('ask-ai-region-btn').addEventListener('click', openAiWithRegionContext);
+      document.getElementById('modal-ask-ai-btn').addEventListener('click', () => { regModal.hidden = true; openAiWithRegionContext(); });
+      document.getElementById('ai-assistant-close').addEventListener('click', () => { aiDrawer.hidden = true; });
+
+      function appendAiReply(question) {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'p-gutter-sm rounded bg-panel-elevated border border-border-ocean self-end max-w-[90%]';
+        qDiv.innerHTML = `<p class="font-body text-body-sm text-primary-accent">${question}</p>`;
+        aiMessages.appendChild(qDiv);
+        const aDiv = document.createElement('div');
+        aDiv.className = 'p-gutter-sm rounded bg-secondary-bg border border-border-ocean';
+        aDiv.innerHTML = `<p class="font-body text-body-sm text-text-primary">Based on <strong>${currentSource.toUpperCase()}</strong>: 5-year observations show a +0.24 °C/yr surface warming trend, 36.1 PSU stratification, and a predicted +0.35 °C shift over +7 days.</p>`;
+        aiMessages.appendChild(aDiv);
+        aiMessages.scrollTop = aiMessages.scrollHeight;
+      }
+
+      document.querySelectorAll('.ai-sample-q').forEach(btn => btn.addEventListener('click', () => appendAiReply(btn.textContent.trim())));
+      document.getElementById('ai-assistant-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('ai-assistant-input');
+        if (!inp.value.trim()) return;
+        appendAiReply(inp.value.trim());
+        inp.value = '';
+      });
+
+      // Vivid Windy-style Ocean Thermal Field & Dense Current Streamlines
+      const heatCanvas = document.getElementById('ocean-heatmap-canvas');
+      const partCanvas = document.getElementById('ocean-particles-canvas');
+      const hCtx = heatCanvas.getContext('2d');
+      const pCtx = partCanvas.getContext('2d');
+
+      function resizeCanvases() {
+        const w = window.innerWidth, h = window.innerHeight;
+        heatCanvas.width = w; heatCanvas.height = h;
+        partCanvas.width = w; partCanvas.height = h;
+        drawHeatmap();
+      }
+
+      function drawHeatmap() {
+        const w = heatCanvas.width, h = heatCanvas.height;
+        hCtx.clearRect(0, 0, w, h);
+        const blobs = activeLayerId === 'sst_anomaly'
+          ? [
+              { x: w * 0.40, y: h * 0.34, r: w * 0.24, c1: 'rgba(241, 107, 101, 0.42)', c2: 'rgba(242, 184, 75, 0.0)' },
+              { x: w * 0.65, y: h * 0.36, r: w * 0.20, c1: 'rgba(242, 184, 75, 0.32)', c2: 'rgba(16, 44, 66, 0.0)' }
+            ]
+          : [
+              { x: w * 0.38, y: h * 0.38, r: w * 0.34, c1: 'rgba(0, 201, 216, 0.32)', c2: 'rgba(7, 24, 39, 0.0)' },
+              { x: w * 0.64, y: h * 0.36, r: w * 0.28, c1: 'rgba(38, 139, 206, 0.36)', c2: 'rgba(7, 24, 39, 0.0)' },
+              { x: w * 0.50, y: h * 0.55, r: w * 0.28, c1: 'rgba(71, 227, 193, 0.22)', c2: 'rgba(7, 24, 39, 0.0)' }
+            ];
+        blobs.forEach(b => {
+          const g = hCtx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+          g.addColorStop(0, b.c1); g.addColorStop(1, b.c2);
+          hCtx.fillStyle = g; hCtx.fillRect(0, 0, w, h);
+        });
+      }
+
+      const particles = Array.from({ length: 320 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        life: Math.random() * 90
+      }));
+
+      function animateParticles() {
+        const w = partCanvas.width, h = partCanvas.height;
+        pCtx.fillStyle = 'rgba(7, 24, 39, 0.14)';
+        pCtx.fillRect(0, 0, w, h);
+        pCtx.strokeStyle = 'rgba(168, 235, 245, 0.68)';
+        pCtx.lineWidth = 1.2;
+
+        particles.forEach(p => {
+          const nx = p.x / w, ny = p.y / h;
+          const angle = Math.sin(nx * 5.2 + ny * 3.1) * 1.1 + (ny < 0.5 ? 2.8 : 0.4);
+          pCtx.beginPath();
+          pCtx.moveTo(p.x, p.y);
+          p.x += Math.cos(angle) * 1.6;
+          p.y += Math.sin(angle) * 1.0;
+          pCtx.lineTo(p.x, p.y);
+          pCtx.stroke();
+          p.life -= 1;
+          if (p.life <= 0 || p.x < 0 || p.x > w || p.y < 0 || p.y > h) {
+            p.x = Math.random() * w; p.y = Math.random() * h; p.life = 55 + Math.random() * 75;
+          }
+        });
+        requestAnimationFrame(animateParticles);
+      }
+
+      window.addEventListener('resize', resizeCanvases);
+      renderLayersRail();
+      selectLayer('sst');
+      resizeCanvases();
+      updateLocationInspector();
+      animateParticles();
+    })();
+  </script>
+
+
+
+</body></html>

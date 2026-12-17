@@ -1,0 +1,21 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Environment & Logs
+.env
+.env.local
+logs/
+*.log
+
+# Node & Frontend build
+frontend/node_modules/
+frontend/dist/
+
+# Large Ocean NetCDF Datasets (~31 GB)
+datasets/
+*.nc
+*.nc4

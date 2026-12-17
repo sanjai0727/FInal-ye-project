@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #071827;
+  color: #F3F8FC;
+  min-height: 100vh;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  vertical-align: middle;
+}
+
+.ocean-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.ocean-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ocean-scroll::-webkit-scrollbar-thumb {
+  background: #1D4463;
+  border-radius: 9999px;
+}
+.ocean-scroll::-webkit-scrollbar-thumb:hover {
+  background: #00C9D8;
+}
+
+.leaflet-container {
+  background: #071827;
+}
+
+input[type="range"].time-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].time-slider::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: #163854;
+  border: 1px solid #1D4463;
+}
+input[type="range"].time-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #00C9D8;
+  border: 2px solid #F3F8FC;
+  margin-top: -5px;
+  box-shadow: 0 0 10px rgba(0, 201, 216, 0.6);
+}
