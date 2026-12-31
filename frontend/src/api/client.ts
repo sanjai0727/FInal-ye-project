@@ -178,9 +178,10 @@ export const api = {
     return request<RegionSummary>(`/api/ocean/region-summary?${qs.toString()}`);
   },
   currentsMetadata: () => request<GlobalCurrentsMeta>("/api/currents/metadata"),
-  currentsGrid: (time?: string, stride = 6) => {
+  currentsGrid: (time?: string, stride = 6, refresh = false) => {
     const qs = new URLSearchParams({ stride: String(stride) });
     if (time) qs.set("time", time);
+    if (refresh) qs.set("refresh", "true");
     return request<GlobalCurrentsGrid>(`/api/currents/grid?${qs.toString()}`);
   },
   currentsPoint: (lat: number, lon: number, time?: string, stride = 6) => {

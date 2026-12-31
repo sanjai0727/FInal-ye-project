@@ -208,10 +208,11 @@ def global_currents_metadata() -> dict:
 def global_currents_grid(
     time: str | None = Query(None, description="ISO UTC timestamp (YYYY-MM-DDTHH:00:00Z)"),
     stride: int = Query(CURRENTS_DEFAULT_STRIDE, ge=2, le=12),
+    refresh: bool = Query(False, description="Bypass local cache and re-fetch from Copernicus Marine"),
 ) -> dict:
     """Global surface current velocity grid (uo, vo in m/s) cached from GLOBAL_ANALYSISFORECAST_PHY_001_024."""
     try:
-        return get_global_currents_grid(timestamp=time, stride=stride)
+        return get_global_currents_grid(timestamp=time, stride=stride, force_refresh=refresh)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Global currents fetch failed: {exc}") from exc
 

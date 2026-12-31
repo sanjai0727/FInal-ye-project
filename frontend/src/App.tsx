@@ -405,6 +405,26 @@ export default function App() {
     [activeLayer.id]
   );
 
+  const handleRefreshCurrents = useCallback(() => {
+    const reqTime = currentTimeIso || currentsGrid?.timestamp || currentsMeta?.default_timestamp;
+    if (!reqTime) return;
+    setCurrentsLoading(true);
+    setCurrentsError(null);
+    api
+      .currentsGrid(reqTime, 6, true)
+      .then((res) => {
+        setCurrentsGrid(res);
+        setCurrentDate(res.timestamp);
+        setTimeMode(res.data_type === "forecast" ? "forecast" : res.data_type === "latest_analysis" ? "latest" : "historical");
+      })
+      .catch((e) => {
+        setCurrentsError(e.message || "Could not refresh global ocean currents.");
+      })
+      .finally(() => {
+        setCurrentsLoading(false);
+      });
+  }, [currentTimeIso, currentsGrid?.timestamp, currentsMeta?.default_timestamp]);
+
   const analysisBbox: BoundingBox =
     selection ?? (point ? bboxAround(point.lat, point.lon, 5) : NAMED_REGIONS[1].bbox);
 
@@ -444,6 +464,7 @@ export default function App() {
             currentsPoint={currentsPoint}
             currentsLoading={currentsLoading}
             currentsError={currentsError}
+            onRefreshCurrents={handleRefreshCurrents}
             point={point}
             pointData={pointData}
             pointLoading={pointLoading}

@@ -299,10 +299,11 @@ def _serialize_grid(
 def _load_or_fetch_raw_arrays(
     ts_iso: str,
     stride: int = DEFAULT_STRIDE,
+    force_refresh: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, bool]:
     """Return (lat, lon, u, v, depth_m, from_cache) for a global surface current timestep."""
     npz_path = _cache_file(ts_iso, stride)
-    if npz_path.exists() and npz_path.stat().st_size > 0:
+    if not force_refresh and npz_path.exists() and npz_path.stat().st_size > 0:
         with np.load(npz_path) as data:
             return (
                 data["lat"],
@@ -395,7 +396,11 @@ def _load_or_fetch_raw_arrays(
         tmp_path.unlink(missing_ok=True)
 
 
-def get_global_currents_grid(timestamp: str | None = None, stride: int = DEFAULT_STRIDE) -> dict[str, Any]:
+def get_global_currents_grid(
+    timestamp: str | None = None,
+    stride: int = DEFAULT_STRIDE,
+    force_refresh: bool = False,
+) -> dict[str, Any]:
     stride = max(2, min(12, int(stride)))
     bounds = _fetch_remote_time_bounds()
     if timestamp:
@@ -405,12 +410,13 @@ def get_global_currents_grid(timestamp: str | None = None, stride: int = DEFAULT
         ts_iso = max(cached) if cached else bounds["latest_analysis_time"]
 
     mem_key = f"{ts_iso}|s{stride}"
-    with _CACHE_LOCK:
-        hit = _MEM_CACHE.get(mem_key)
-        if hit is not None:
-            return hit
+    if not force_refresh:
+        with _CACHE_LOCK:
+            hit = _MEM_CACHE.get(mem_key)
+            if hit is not None:
+                return hit
 
-    lat, lon, u, v, depth_m, from_cache = _load_or_fetch_raw_arrays(ts_iso, stride)
+    lat, lon, u, v, depth_m, from_cache = _load_or_fetch_raw_arrays(ts_iso, stride, force_refresh=force_refresh)
     payload = _serialize_grid(ts_iso, stride, lat, lon, u, v, depth_m, from_cache)
 
     with _CACHE_LOCK:

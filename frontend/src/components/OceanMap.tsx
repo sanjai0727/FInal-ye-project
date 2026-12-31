@@ -383,7 +383,7 @@ class ParticleCanvas {
       const lat = s + Math.random() * (n - s);
       const lon = w + Math.random() * (e - w);
       if (this.sample(lat, lon)) {
-        return { lat, lon, age: Math.floor(Math.random() * 20), max: 55 + Math.floor(Math.random() * 65) };
+        return { lat, lon, age: Math.floor(Math.random() * 25), max: 110 + Math.floor(Math.random() * 90) };
       }
     }
     return null;
@@ -436,9 +436,9 @@ class ParticleCanvas {
     if (this.canvas.width !== expectedW || this.canvas.height !== expectedH) this.clearCanvas();
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-    // Smooth fading trail (Windy-style streaks over clear satellite imagery)
+    // Gentle, silky fading trail so flow direction reads clearly over the map
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0, 0, 0, 0.085)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.045)";
     ctx.fillRect(0, 0, size.x, size.y);
     ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
@@ -452,9 +452,9 @@ class ParticleCanvas {
     }
     if (this.parts.length > targetCount) this.parts.length = targetCount;
 
-    // Scale velocity in screen pixels/frame so particles visibly glide at EVERY zoom level
-    // (0.2 m/s ≈ 1.4 px/frame; 1.0 m/s ≈ 5+ px/frame), preserving exact compass direction.
-    const pxPerMs = 7.5 * this.speedMult;
+    // Slow, smooth screen-space velocity so water flow direction is easy to follow:
+    // ~0.2 m/s glides at ~0.55 px/frame; ~1.0 m/s glides at ~1.7 px/frame (at 1x).
+    const pxPerMs = 1.7 * this.speedMult;
 
     const bucketPaths: Path2D[] = SPEED_BUCKETS.map(() => new Path2D());
     const bucketHas: boolean[] = SPEED_BUCKETS.map(() => false);
@@ -479,8 +479,8 @@ class ParticleCanvas {
       // Advance in screen space along real (eastward uo, northward vo) direction:
       // +uo -> +x (east), +vo -> -y (north in Web Mercator).
       const spd = Math.hypot(uv[0], uv[1]);
-      // Mild nonlinear speed boost keeps calm gyres visible while preserving fast currents.
-      const stepPx = Math.min(9.5, Math.max(0.55, Math.pow(spd, 0.72) * pxPerMs));
+      // Gentle nonlinear speed scaling keeps calm gyres flowing smoothly without rushing.
+      const stepPx = Math.min(2.6, Math.max(0.18, Math.pow(spd, 0.72) * pxPerMs));
       const scale = spd > 1e-5 ? stepPx / spd : 0;
       const dx = uv[0] * scale;
       const dy = -uv[1] * scale;

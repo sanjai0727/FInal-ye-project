@@ -36,6 +36,7 @@ interface Props {
   currentsPoint: GlobalCurrentPoint | null;
   currentsLoading: boolean;
   currentsError: string | null;
+  onRefreshCurrents: () => void;
   // Selection & Inspector
   point: { lat: number; lon: number } | null;
   pointData: PointResult | null;
@@ -83,6 +84,7 @@ export const OceanExplorer: React.FC<Props> = ({
   currentsPoint,
   currentsLoading,
   currentsError,
+  onRefreshCurrents,
   point,
   pointData,
   pointLoading,
@@ -268,6 +270,21 @@ export const OceanExplorer: React.FC<Props> = ({
                   ? "Latest Analysis"
                   : "Historical Analysis"}
               </span>
+              <button
+                type="button"
+                onClick={onRefreshCurrents}
+                disabled={currentsLoading}
+                title="Refresh ocean current data from Copernicus Marine"
+                aria-label="Refresh ocean current data"
+                className="ml-1 w-6 h-6 rounded-md bg-panel-bg border border-border-ocean hover:border-primary-accent text-text-secondary hover:text-primary-accent inline-flex items-center justify-center disabled:opacity-50 transition-colors"
+              >
+                <span
+                  className={`material-symbols-outlined text-[15px] ${currentsLoading ? "animate-spin" : ""}`}
+                  aria-hidden="true"
+                >
+                  refresh
+                </span>
+              </button>
             </div>
           )}
 
