@@ -68,6 +68,74 @@ export interface RegionSummary {
   parameters: Record<string, RegionParameter>;
 }
 
+export type CurrentDataType = "historical_analysis" | "latest_analysis" | "forecast";
+
+export interface GlobalCurrentsMeta {
+  product_id: string;
+  dataset_id: string;
+  variables: string[];
+  units: string;
+  depth_m: number;
+  temporal_resolution: string;
+  native_spatial_resolution_deg: number;
+  served_spatial_resolution_deg: number;
+  coverage_start: string;
+  coverage_end: string;
+  latest_analysis_time: string;
+  default_timestamp: string;
+  freshness_timestamp: string;
+  source_status: string;
+  auth_configured: boolean;
+  cached_timestamps: string[];
+  timeline: { timestamp: string; data_type: CurrentDataType }[];
+  data_nature: string;
+}
+
+export interface GlobalCurrentsGrid {
+  product_id: string;
+  dataset_id: string;
+  timestamp: string;
+  data_type: CurrentDataType;
+  is_forecast: boolean;
+  freshness_timestamp: string;
+  depth_m: number;
+  units: string;
+  stride: number;
+  resolution_deg: number;
+  ny: number;
+  nx: number;
+  lat: number[];
+  lon: number[];
+  u: (number | null)[];
+  v: (number | null)[];
+  stats: { count: number; mean_speed: number | null; min_speed: number | null; max_speed: number | null };
+  cached: boolean;
+  data_nature: string;
+}
+
+export interface GlobalCurrentPoint {
+  status: "ok" | "no_data" | "out_of_range";
+  lat: number;
+  lon: number;
+  cell?: { lat: number; lon: number };
+  uo?: number;
+  vo?: number;
+  speed?: number;
+  direction_deg?: number;
+  compass?: string;
+  direction_label?: string;
+  units?: string;
+  depth_m?: number;
+  timestamp: string;
+  data_type: CurrentDataType;
+  is_forecast?: boolean;
+  freshness_timestamp?: string;
+  product_id: string;
+  dataset_id: string;
+  note?: string;
+  data_nature?: string;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -108,6 +176,17 @@ export const api = {
   regionSummary: (date: string, bbox: BoundingBox) => {
     const qs = new URLSearchParams({ date, ...Object.fromEntries(Object.entries(bbox).map(([k, v]) => [k, String(v)])) });
     return request<RegionSummary>(`/api/ocean/region-summary?${qs.toString()}`);
+  },
+  currentsMetadata: () => request<GlobalCurrentsMeta>("/api/currents/metadata"),
+  currentsGrid: (time?: string, stride = 6) => {
+    const qs = new URLSearchParams({ stride: String(stride) });
+    if (time) qs.set("time", time);
+    return request<GlobalCurrentsGrid>(`/api/currents/grid?${qs.toString()}`);
+  },
+  currentsPoint: (lat: number, lon: number, time?: string, stride = 6) => {
+    const qs = new URLSearchParams({ lat: String(lat), lon: String(lon), stride: String(stride) });
+    if (time) qs.set("time", time);
+    return request<GlobalCurrentPoint>(`/api/currents/point?${qs.toString()}`);
   },
   runIntegration: (body: any) =>
     request<any>("/api/integration/process", { method: "POST", body: JSON.stringify(body) }),

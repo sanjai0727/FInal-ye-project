@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, PointResult } from "../api/client";
+import { api, GlobalCurrentPoint, PointResult } from "../api/client";
 import { LayerDef, SourceId, resolveLayer, sourceName } from "../explorer/layers";
 import { bboxAround, fmtLat, fmtLon } from "../explorer/regions";
 import { PlotlyChart } from "./PlotlyChart";
@@ -13,6 +13,7 @@ interface Props {
   activeLayer: LayerDef;
   depthM: number;
   pointData: PointResult | null;
+  currentPoint?: GlobalCurrentPoint | null;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -26,6 +27,7 @@ export const LocationInspector: React.FC<Props> = ({
   activeLayer,
   depthM,
   pointData,
+  currentPoint = null,
   loading,
   error,
   onClose,
@@ -202,30 +204,102 @@ export const LocationInspector: React.FC<Props> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
-              {metrics.map(({ key, title, unit, item }) => (
-                <div key={key} className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
-                  <div className="text-[11px] text-text-secondary">{title}</div>
-                  {loading ? (
-                    <div className="h-6 w-20 mt-1.5 rounded bg-panel-elevated animate-pulse" />
-                  ) : item?.status === "ok" && item.value !== null ? (
-                    <>
-                      <div className="font-mono text-base font-semibold text-text-primary mt-1 tabular-nums">
-                        {item.value.toFixed(2)} <span className="text-xs font-normal text-text-secondary">{unit}</span>
-                      </div>
-                      <div className="text-[10px] text-text-muted mt-1 truncate">
-                        {sourceName(item.source)} · {item.date}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-xs text-text-muted mt-1.5">Unavailable</div>
-                      {item?.note && <div className="text-[10px] text-text-muted mt-0.5 line-clamp-2">{item.note}</div>}
-                    </>
-                  )}
+            {activeLayer.id === "currents" ? (
+              loading ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {["Eastward uo", "Northward vo", "Current Speed", "Direction"].map((lbl) => (
+                    <div key={lbl} className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                      <div className="text-[11px] text-text-secondary">{lbl}</div>
+                      <div className="h-6 w-20 mt-1.5 rounded bg-panel-elevated animate-pulse" />
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              ) : currentPoint?.status === "ok" ? (
+                <div className="space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                      <div className="text-[11px] text-text-secondary">Eastward (uo)</div>
+                      <div className="font-mono text-base font-semibold text-text-primary mt-1 tabular-nums">
+                        {currentPoint.uo?.toFixed(3)} <span className="text-xs font-normal text-text-secondary">m/s</span>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                      <div className="text-[11px] text-text-secondary">Northward (vo)</div>
+                      <div className="font-mono text-base font-semibold text-text-primary mt-1 tabular-nums">
+                        {currentPoint.vo?.toFixed(3)} <span className="text-xs font-normal text-text-secondary">m/s</span>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                      <div className="text-[11px] text-text-secondary">Current Speed</div>
+                      <div className="font-mono text-base font-semibold text-primary-accent mt-1 tabular-nums">
+                        {currentPoint.speed?.toFixed(3)} <span className="text-xs font-normal text-text-secondary">m/s</span>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                      <div className="text-[11px] text-text-secondary">Flow Direction</div>
+                      <div className="font-mono text-sm font-semibold text-highlight mt-1 tabular-nums">
+                        {currentPoint.direction_deg?.toFixed(1)}° {currentPoint.compass}
+                      </div>
+                      <div className="text-[10px] text-text-muted mt-0.5">{currentPoint.direction_label}</div>
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-primary-bg/70 border border-border-ocean text-[11px] space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-text-muted">Model time</span>
+                      <span className="font-mono text-text-primary">{currentPoint.timestamp}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-text-muted">Data type</span>
+                      <span className={currentPoint.is_forecast ? "text-warning font-medium" : "text-highlight font-medium"}>
+                        {currentPoint.data_type === "forecast"
+                          ? "Forecast"
+                          : currentPoint.data_type === "latest_analysis"
+                          ? "Latest analysis"
+                          : "Historical analysis"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-text-muted">Source</span>
+                      <span className="font-mono text-[10px] text-text-secondary truncate" title={currentPoint.dataset_id}>
+                        {currentPoint.dataset_id}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-text-muted pt-0.5">
+                      Depth {currentPoint.depth_m ?? 0.49} m · Copernicus {currentPoint.product_id} (model data, not live observation).
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-lg bg-panel-bg border border-border-ocean text-xs text-text-secondary">
+                  {currentPoint?.note || "No valid surface current value available at this location."}
+                </div>
+              )
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                {metrics.map(({ key, title, unit, item }) => (
+                  <div key={key} className="p-3 rounded-lg bg-panel-bg border border-border-ocean">
+                    <div className="text-[11px] text-text-secondary">{title}</div>
+                    {loading ? (
+                      <div className="h-6 w-20 mt-1.5 rounded bg-panel-elevated animate-pulse" />
+                    ) : item?.status === "ok" && item.value !== null ? (
+                      <>
+                        <div className="font-mono text-base font-semibold text-text-primary mt-1 tabular-nums">
+                          {item.value.toFixed(2)} <span className="text-xs font-normal text-text-secondary">{unit}</span>
+                        </div>
+                        <div className="text-[10px] text-text-muted mt-1 truncate">
+                          {sourceName(item.source)} · {item.date}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-xs text-text-muted mt-1.5">Unavailable</div>
+                        {item?.note && <div className="text-[10px] text-text-muted mt-0.5 line-clamp-2">{item.note}</div>}
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {pointData?.argo_nearby && (
               <div className="p-3 rounded-lg bg-primary-bg/70 border border-border-ocean text-xs space-y-1">

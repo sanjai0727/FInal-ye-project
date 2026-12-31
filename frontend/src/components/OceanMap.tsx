@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
-import type { BoundingBox } from "../api/client";
+import type { BoundingBox, GlobalCurrentsGrid } from "../api/client";
 import type { PaletteId } from "../explorer/layers";
 import { colorFor, getLut } from "../explorer/palettes";
 import { clampBbox } from "../explorer/regions";
@@ -34,6 +34,9 @@ export type MapView = { nonce: number } & (
 interface Props {
   grid: GridData | null;
   vectors: VectorPoint[] | null;
+  globalCurrents?: GlobalCurrentsGrid | null;
+  animPlaying?: boolean;
+  animSpeed?: number;
   observations: ObsPoint[] | null;
   palette: PaletteId;
   range: [number, number];
@@ -184,18 +187,35 @@ class HeatCanvas {
 }
 
 /* ------------------------------------------------------------------ */
-/* Animated current streamlines driven by the real u/v vector field.    */
+/* Animated global ocean current streamlines driven by real uo / vo.    */
+/* Strict land masking (no flow over land), speed-bucketed canvas.      */
 /* ------------------------------------------------------------------ */
+const SPEED_BUCKETS: { max: number; color: string }[] = [
+  { max: 0.15, color: "rgba(96, 195, 255, 0.55)" },   // calm blue-cyan
+  { max: 0.35, color: "rgba(0, 224, 214, 0.72)" },    // moderate cyan
+  { max: 0.65, color: "rgba(71, 227, 193, 0.85)" },   // brisk emerald
+  { max: 1.0, color: "rgba(242, 184, 75, 0.92)" },    // strong amber
+  { max: Infinity, color: "rgba(241, 107, 101, 0.96)" }, // intense coral-red
+];
+
 class ParticleCanvas {
   private canvas: HTMLCanvasElement;
   private raf = 0;
-  private lats: number[] = [];
-  private lons: number[] = [];
-  private U: number[][] = [];
-  private V: number[][] = [];
-  private active = false;
+  private lat0 = 0;
+  private dLat = 1;
+  private ny = 0;
+  private lon0 = 0;
+  private dLon = 1;
+  private nx = 0;
+  private uBuf: Float32Array | null = null;
+  private vBuf: Float32Array | null = null;
+  private wrapLon = false;
+  private hasData = false;
+  private playing = true;
+  private speedMult = 1;
   private parts: { lat: number; lon: number; age: number; max: number }[] = [];
-  private readonly count = 900;
+  private readonly count = 1500;
+  private onVis: () => void;
 
   constructor(private map: L.Map) {
     this.canvas = document.createElement("canvas");
@@ -208,71 +228,166 @@ class ParticleCanvas {
     s.zIndex = "450";
     s.pointerEvents = "none";
     map.getContainer().appendChild(this.canvas);
-    map.on("move zoom resize", this.reset, this);
+    map.on("move zoom resize", this.onViewChange, this);
+    this.onVis = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      } else if (this.hasData && this.playing) {
+        this.scheduleLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", this.onVis);
+  }
+
+  setGlobalGrid(g: GlobalCurrentsGrid | null) {
+    if (!g || g.ny < 2 || g.nx < 2 || g.u.length !== g.ny * g.nx) {
+      this.hasData = false;
+      this.uBuf = null;
+      this.vBuf = null;
+      this.stopLoop();
+      this.clearCanvas();
+      return;
+    }
+    this.ny = g.ny;
+    this.nx = g.nx;
+    this.lat0 = g.lat[0];
+    this.dLat = (g.lat[g.ny - 1] - this.lat0) / (g.ny - 1);
+    this.lon0 = g.lon[0];
+    this.dLon = (g.lon[g.nx - 1] - this.lon0) / (g.nx - 1);
+    this.wrapLon = Math.abs((g.lon[g.nx - 1] - g.lon[0]) + this.dLon - 360) < 3;
+
+    const uBuf = new Float32Array(g.ny * g.nx);
+    const vBuf = new Float32Array(g.ny * g.nx);
+    for (let i = 0; i < uBuf.length; i++) {
+      const uv = g.u[i];
+      const vv = g.v[i];
+      uBuf[i] = uv === null ? NaN : uv;
+      vBuf[i] = vv === null ? NaN : vv;
+    }
+    this.uBuf = uBuf;
+    this.vBuf = vBuf;
+    this.hasData = true;
+    this.parts = [];
+    this.clearCanvas();
+    if (this.playing) this.scheduleLoop();
   }
 
   setField(vectors: VectorPoint[] | null) {
     if (!vectors || vectors.length < 4) {
-      this.stop();
+      if (!this.uBuf) this.stopLoop();
       return;
     }
-    this.lats = Array.from(new Set(vectors.map((v) => v.lat))).sort((a, b) => a - b);
-    this.lons = Array.from(new Set(vectors.map((v) => v.lon))).sort((a, b) => a - b);
-    const li = new Map(this.lats.map((v, i) => [v, i]));
-    const lj = new Map(this.lons.map((v, i) => [v, i]));
-    this.U = this.lats.map(() => this.lons.map(() => NaN));
-    this.V = this.lats.map(() => this.lons.map(() => NaN));
+    const lats = Array.from(new Set(vectors.map((v) => v.lat))).sort((a, b) => a - b);
+    const lons = Array.from(new Set(vectors.map((v) => v.lon))).sort((a, b) => a - b);
+    if (lats.length < 2 || lons.length < 2) return;
+    const ny = lats.length;
+    const nx = lons.length;
+    const li = new Map(lats.map((v, i) => [v, i]));
+    const lj = new Map(lons.map((v, i) => [v, i]));
+    const uBuf = new Float32Array(ny * nx).fill(NaN);
+    const vBuf = new Float32Array(ny * nx).fill(NaN);
     for (const v of vectors) {
       const i = li.get(v.lat)!;
       const j = lj.get(v.lon)!;
-      this.U[i][j] = v.u;
-      this.V[i][j] = v.v;
+      uBuf[i * nx + j] = v.u;
+      vBuf[i * nx + j] = v.v;
     }
+    this.ny = ny;
+    this.nx = nx;
+    this.lat0 = lats[0];
+    this.dLat = (lats[ny - 1] - this.lat0) / (ny - 1);
+    this.lon0 = lons[0];
+    this.dLon = (lons[nx - 1] - this.lon0) / (nx - 1);
+    this.wrapLon = false;
+    this.uBuf = uBuf;
+    this.vBuf = vBuf;
+    this.hasData = true;
     this.parts = [];
-    this.start();
+    this.clearCanvas();
+    if (this.playing) this.scheduleLoop();
+  }
+
+  setPlayback(playing: boolean, speed: number) {
+    this.playing = playing;
+    this.speedMult = Math.max(0.25, Math.min(3, speed));
+    if (!playing) {
+      this.stopLoop();
+    } else if (this.hasData && !document.hidden) {
+      this.scheduleLoop();
+    }
   }
 
   private sample(lat: number, lon: number): [number, number] | null {
-    const { lats, lons } = this;
-    if (lat < lats[0] || lat > lats[lats.length - 1] || lon < lons[0] || lon > lons[lons.length - 1]) return null;
-    let i = 0;
-    while (i < lats.length - 2 && lat > lats[i + 1]) i++;
-    let j = 0;
-    while (j < lons.length - 2 && lon > lons[j + 1]) j++;
-    const ty = (lat - lats[i]) / (lats[i + 1] - lats[i] || 1);
-    const tx = (lon - lons[j]) / (lons[j + 1] - lons[j] || 1);
-    let u = 0;
-    let v = 0;
-    let ws = 0;
-    const cells: [number, number, number][] = [
-      [i, j, (1 - ty) * (1 - tx)],
-      [i, j + 1, (1 - ty) * tx],
-      [i + 1, j, ty * (1 - tx)],
-      [i + 1, j + 1, ty * tx],
-    ];
-    for (const [a, b, w] of cells) {
-      const uu = this.U[a][b];
-      if (!Number.isNaN(uu) && w > 0) {
-        u += uu * w;
-        v += this.V[a][b] * w;
-        ws += w;
-      }
+    const uBuf = this.uBuf;
+    const vBuf = this.vBuf;
+    if (!uBuf || !vBuf || this.ny < 2 || this.nx < 2) return null;
+
+    const fy = (lat - this.lat0) / this.dLat;
+    if (fy < 0 || fy >= this.ny - 1) return null;
+
+    let lonAdj = lon;
+    if (this.wrapLon) {
+      lonAdj = (((lon - this.lon0) % 360) + 360) % 360 + this.lon0;
     }
-    if (ws < 0.5) return null; // too close to land / missing data
-    return [u / ws, v / ws];
+    const fx = (lonAdj - this.lon0) / this.dLon;
+    let ix0 = Math.floor(fx);
+    let ix1 = ix0 + 1;
+    if (this.wrapLon) {
+      ix0 = ((ix0 % this.nx) + this.nx) % this.nx;
+      ix1 = ((ix1 % this.nx) + this.nx) % this.nx;
+    } else if (ix0 < 0 || ix1 >= this.nx) {
+      return null;
+    }
+
+    const iy0 = Math.floor(fy);
+    const iy1 = iy0 + 1;
+    const ty = fy - iy0;
+    const tx = fx - Math.floor(fx);
+
+    const i00 = iy0 * this.nx + ix0;
+    const i01 = iy0 * this.nx + ix1;
+    const i10 = iy1 * this.nx + ix0;
+    const i11 = iy1 * this.nx + ix1;
+
+    // Strict land mask: reject interpolation if ANY corner is missing/land.
+    const u00 = uBuf[i00], u01 = uBuf[i01], u10 = uBuf[i10], u11 = uBuf[i11];
+    const v00 = vBuf[i00], v01 = vBuf[i01], v10 = vBuf[i10], v11 = vBuf[i11];
+    if (
+      Number.isNaN(u00) || Number.isNaN(u01) || Number.isNaN(u10) || Number.isNaN(u11) ||
+      Number.isNaN(v00) || Number.isNaN(v01) || Number.isNaN(v10) || Number.isNaN(v11)
+    ) {
+      return null;
+    }
+
+    const w00 = (1 - ty) * (1 - tx);
+    const w01 = (1 - ty) * tx;
+    const w10 = ty * (1 - tx);
+    const w11 = ty * tx;
+    return [
+      u00 * w00 + u01 * w01 + u10 * w10 + u11 * w11,
+      v00 * w00 + v01 * w01 + v10 * w10 + v11 * w11,
+    ];
   }
 
   private spawn() {
     const b = this.map.getBounds();
-    for (let tries = 0; tries < 12; tries++) {
-      const lat = b.getSouth() + Math.random() * (b.getNorth() - b.getSouth());
-      const lon = b.getWest() + Math.random() * (b.getEast() - b.getWest());
-      if (this.sample(lat, lon)) return { lat, lon, age: 0, max: 60 + Math.random() * 80 };
+    const s = Math.max(-79.5, b.getSouth());
+    const n = Math.min(89.5, b.getNorth());
+    if (n <= s) return null;
+    const w = b.getWest();
+    const e = b.getEast();
+    for (let tries = 0; tries < 16; tries++) {
+      const lat = s + Math.random() * (n - s);
+      const lon = w + Math.random() * (e - w);
+      if (this.sample(lat, lon)) {
+        return { lat, lon, age: Math.floor(Math.random() * 25), max: 65 + Math.floor(Math.random() * 75) };
+      }
     }
     return null;
   }
 
-  private reset() {
+  private clearCanvas() {
     const size = this.map.getSize();
     if (this.canvas.width !== size.x || this.canvas.height !== size.y) {
       this.canvas.width = size.x;
@@ -281,66 +396,109 @@ class ParticleCanvas {
     this.canvas.getContext("2d")?.clearRect(0, 0, size.x, size.y);
   }
 
-  private start() {
-    this.active = true;
-    this.reset();
-    cancelAnimationFrame(this.raf);
+  private onViewChange() {
+    this.clearCanvas();
+    this.parts = [];
+  }
+
+  private scheduleLoop() {
+    if (this.raf) return;
     const tick = () => {
-      if (!this.active) return;
+      if (!this.hasData || !this.playing || document.hidden) {
+        this.raf = 0;
+        return;
+      }
       this.frame();
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   }
 
-  stop() {
-    this.active = false;
+  private stopLoop() {
     cancelAnimationFrame(this.raf);
-    this.reset();
-    this.parts = [];
+    this.raf = 0;
   }
 
   private frame() {
     const ctx = this.canvas.getContext("2d");
     if (!ctx) return;
     const size = this.map.getSize();
-    if (this.canvas.width !== size.x) this.reset();
+    if (this.canvas.width !== size.x || this.canvas.height !== size.y) this.clearCanvas();
+
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0,0,0,0.07)";
+    ctx.fillStyle = "rgba(0,0,0,0.065)";
     ctx.fillRect(0, 0, size.x, size.y);
     ctx.globalCompositeOperation = "source-over";
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = "rgba(255,255,255,0.75)";
-    ctx.beginPath();
-    while (this.parts.length < this.count) {
+    ctx.lineWidth = 1.35;
+    ctx.lineCap = "round";
+
+    const zoom = this.map.getZoom();
+    const targetCount = Math.min(this.count, Math.max(500, Math.round((size.x * size.y) / 680)));
+    while (this.parts.length < targetCount) {
       const p = this.spawn();
       if (!p) break;
       this.parts.push(p);
     }
-    const k = 2.4; // pixels per frame per (m/s)
+    if (this.parts.length > targetCount) this.parts.length = targetCount;
+
+    // Velocity scaling (meters -> degrees/frame) preserves exact geographic flow direction at all latitudes.
+    const degPerMs = (zoom <= 3 ? 0.42 : zoom === 4 ? 0.28 : zoom === 5 ? 0.16 : 0.08 / Math.pow(1.6, zoom - 6)) * this.speedMult;
+
+    const bucketPaths: Path2D[] = SPEED_BUCKETS.map(() => new Path2D());
+    const bucketHas: boolean[] = SPEED_BUCKETS.map(() => false);
+
     for (let n = 0; n < this.parts.length; n++) {
       const p = this.parts[n];
       const uv = this.sample(p.lat, p.lon);
-      const a = this.map.latLngToContainerPoint([p.lat, p.lon]);
-      if (!uv || p.age > p.max || a.x < 0 || a.y < 0 || a.x > size.x || a.y > size.y) {
+      if (!uv || p.age > p.max) {
         const s = this.spawn();
         if (s) this.parts[n] = s;
         continue;
       }
-      const b = L.point(a.x + uv[0] * k, a.y - uv[1] * k);
-      const ll = this.map.containerPointToLatLng(b);
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      p.lat = ll.lat;
-      p.lon = ll.lng;
+      const a = this.map.latLngToContainerPoint([p.lat, p.lon]);
+      if (a.x < -10 || a.y < -10 || a.x > size.x + 10 || a.y > size.y + 10) {
+        const s = this.spawn();
+        if (s) this.parts[n] = s;
+        continue;
+      }
+
+      const cosLat = Math.max(0.2, Math.cos((p.lat * Math.PI) / 180));
+      const nextLat = p.lat + uv[1] * degPerMs;
+      const nextLon = p.lon + (uv[0] * degPerMs) / cosLat;
+
+      // Do not step particles onto land cells.
+      if (!this.sample(nextLat, nextLon)) {
+        const s = this.spawn();
+        if (s) this.parts[n] = s;
+        continue;
+      }
+
+      const b = this.map.latLngToContainerPoint([nextLat, nextLon]);
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 40) {
+        const spd = Math.hypot(uv[0], uv[1]);
+        let bi = 0;
+        while (bi < SPEED_BUCKETS.length - 1 && spd > SPEED_BUCKETS[bi].max) bi++;
+        bucketPaths[bi].moveTo(a.x, a.y);
+        bucketPaths[bi].lineTo(b.x, b.y);
+        bucketHas[bi] = true;
+      }
+
+      p.lat = nextLat;
+      p.lon = nextLon;
       p.age++;
     }
-    ctx.stroke();
+
+    for (let i = 0; i < SPEED_BUCKETS.length; i++) {
+      if (!bucketHas[i]) continue;
+      ctx.strokeStyle = SPEED_BUCKETS[i].color;
+      ctx.stroke(bucketPaths[i]);
+    }
   }
 
   dispose() {
-    this.stop();
-    this.map.off("move zoom resize", this.reset, this);
+    this.stopLoop();
+    document.removeEventListener("visibilitychange", this.onVis);
+    this.map.off("move zoom resize", this.onViewChange, this);
     this.canvas.remove();
   }
 }
@@ -353,6 +511,9 @@ const bboxToLeaflet = (b: BoundingBox): L.LatLngBoundsExpression => [
 export const OceanMap: React.FC<Props> = ({
   grid,
   vectors,
+  globalCurrents = null,
+  animPlaying = true,
+  animSpeed = 1,
   observations,
   palette,
   range,
@@ -387,8 +548,9 @@ export const OceanMap: React.FC<Props> = ({
     const map = L.map(host, {
       center: [-6, 76],
       zoom: 4,
-      minZoom: 3,
-      maxZoom: 9,
+      minZoom: 2,
+      maxZoom: 18,
+      worldCopyJump: true,
       zoomControl: false,
       zoomAnimation: false,
       preferCanvas: true,
@@ -400,16 +562,20 @@ export const OceanMap: React.FC<Props> = ({
       keyboard: !preview,
       touchZoom: !preview,
     });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Tiles &copy; Esri, HERE, Garmin, OpenStreetMap contributors",
-      maxZoom: 16,
+    // Official Esri World Imagery service (ArcGIS Online item 10df2279f9684e4a9f6a7f08febac2a9)
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+      maxNativeZoom: 18,
+      maxZoom: 18,
     }).addTo(map);
     const labels = map.createPane("labelsPane");
     labels.style.zIndex = "350";
     labels.style.pointerEvents = "none";
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
       pane: "labelsPane",
-      maxZoom: 16,
+      opacity: 0.85,
+      maxNativeZoom: 18,
+      maxZoom: 18,
     }).addTo(map);
 
     if (!preview) {
@@ -527,10 +693,22 @@ export const OceanMap: React.FC<Props> = ({
     heatRef.current?.set(grid, palette, range[0], range[1]);
   }, [grid, palette, range]);
 
-  /* ---- current streamlines ---- */
+  /* ---- current streamlines (global Copernicus hourly grid or regional vectors) ---- */
   useEffect(() => {
-    particleRef.current?.setField(grid && vectors && vectors.length ? vectors : null);
-  }, [grid, vectors]);
+    const pc = particleRef.current;
+    if (!pc) return;
+    if (globalCurrents) {
+      pc.setGlobalGrid(globalCurrents);
+    } else if (grid && vectors && vectors.length) {
+      pc.setField(vectors);
+    } else {
+      pc.setGlobalGrid(null);
+    }
+  }, [globalCurrents, grid, vectors]);
+
+  useEffect(() => {
+    particleRef.current?.setPlayback(animPlaying, animSpeed);
+  }, [animPlaying, animSpeed]);
 
   /* ---- ARGO observations ---- */
   useEffect(() => {

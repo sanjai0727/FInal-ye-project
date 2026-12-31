@@ -56,15 +56,20 @@ export const IndianOceanMap: React.FC<Props> = ({
       center: [-10, 72],
       zoom: 4,
       minZoom: 2,
-      maxZoom: 10,
+      maxZoom: 18,
+      worldCopyJump: true,
       zoomControl: !fullBleed,
     });
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "&copy; Esri, HERE, Garmin, OpenStreetMap",
-      maxZoom: 16,
+    // Official Esri World Imagery service (ArcGIS Online item 10df2279f9684e4a9f6a7f08febac2a9)
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+      maxNativeZoom: 18,
+      maxZoom: 18,
     }).addTo(map);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
+    L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+      opacity: 0.85,
+      maxNativeZoom: 18,
+      maxZoom: 18,
     }).addTo(map);
     const group = L.layerGroup().addTo(map);
 

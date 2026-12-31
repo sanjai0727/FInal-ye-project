@@ -68,10 +68,16 @@ export const TimelineControl: React.FC<Props> = ({
     onDateChange(nextDate, nextMode);
   };
 
-  const firstLabel = allDates[0]?.slice(0, 4) ?? "2020";
-  const midLabel = allDates[Math.floor(allDates.length / 2)]?.slice(0, 7) ?? "";
-  const latestObsLabel = obsDates[obsDates.length - 1] ?? "";
-  const forecastEndLabel = fcDates.length > 0 ? fcDates[fcDates.length - 1] : null;
+  const isModelAnalysis = Boolean(datesInfo?.resolution?.includes("model"));
+  const fmtDateShort = (d: string) => (d.includes("T") ? d.slice(0, 16).replace("T", " ") + "Z" : d);
+  const firstLabel = allDates[0] ? (allDates[0].includes("T") ? fmtDateShort(allDates[0]) : allDates[0].slice(0, 4)) : "2020";
+  const midLabel = allDates[Math.floor(allDates.length / 2)]
+    ? allDates[Math.floor(allDates.length / 2)].includes("T")
+      ? fmtDateShort(allDates[Math.floor(allDates.length / 2)])
+      : allDates[Math.floor(allDates.length / 2)].slice(0, 7)
+    : "";
+  const latestObsLabel = obsDates[obsDates.length - 1] ? fmtDateShort(obsDates[obsDates.length - 1]) : "";
+  const forecastEndLabel = fcDates.length > 0 ? fmtDateShort(fcDates[fcDates.length - 1]) : null;
 
   return (
     <footer
@@ -142,10 +148,14 @@ export const TimelineControl: React.FC<Props> = ({
             <span>{firstLabel}</span>
             <span className="hidden sm:inline">{midLabel}</span>
             <span className="text-highlight">
-              {latestObsLabel ? `${latestObsLabel} (Latest archived)` : loading ? "Reading dataset dates..." : "No dates"}
+              {latestObsLabel
+                ? `${latestObsLabel} (${isModelAnalysis ? "Latest analysis" : "Latest archived"})`
+                : loading
+                ? "Reading dataset dates..."
+                : "No dates"}
             </span>
             {timeMode === "forecast" && forecastEndLabel && (
-              <span className="text-warning">Model forecast → {forecastEndLabel}</span>
+              <span className="text-warning">Forecast → {forecastEndLabel}</span>
             )}
           </div>
         </div>
@@ -159,11 +169,15 @@ export const TimelineControl: React.FC<Props> = ({
             />
             <div className="leading-tight">
               <div className="font-mono text-xs font-semibold text-text-primary tabular-nums">
-                {currentDate || "—"}
+                {currentDate ? fmtDateShort(currentDate) : "—"}
               </div>
               <div className="text-[10px] text-text-secondary">
                 {isPredicted
-                  ? "Model prediction"
+                  ? "Forecast (model)"
+                  : isModelAnalysis
+                  ? timeMode === "latest"
+                    ? "Latest model analysis"
+                    : "Historical analysis"
                   : datesInfo
                   ? `Observed · ${datesInfo.resolution}${obsCountForDay !== null ? ` (${obsCountForDay} pts)` : ""}`
                   : "Archived observation"}

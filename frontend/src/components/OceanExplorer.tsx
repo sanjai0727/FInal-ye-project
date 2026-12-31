@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import type { BoundingBox, OceanDates, PointResult } from "../api/client";
+import type { BoundingBox, GlobalCurrentPoint, GlobalCurrentsGrid, GlobalCurrentsMeta, OceanDates, PointResult } from "../api/client";
 import { LayerDef, LayerId, SourceId, sourceName, unavailableReason } from "../explorer/layers";
 import { dataRange } from "../explorer/palettes";
 import type { NamedRegion } from "../explorer/regions";
@@ -30,6 +30,12 @@ interface Props {
   mapData: any | null;
   mapLoading: boolean;
   mapError: string | null;
+  // Global surface currents (GLOBAL_ANALYSISFORECAST_PHY_001_024)
+  currentsMeta: GlobalCurrentsMeta | null;
+  currentsGrid: GlobalCurrentsGrid | null;
+  currentsPoint: GlobalCurrentPoint | null;
+  currentsLoading: boolean;
+  currentsError: string | null;
   // Selection & Inspector
   point: { lat: number; lon: number } | null;
   pointData: PointResult | null;
@@ -72,6 +78,11 @@ export const OceanExplorer: React.FC<Props> = ({
   mapData,
   mapLoading,
   mapError,
+  currentsMeta,
+  currentsGrid,
+  currentsPoint,
+  currentsLoading,
+  currentsError,
   point,
   pointData,
   pointLoading,
@@ -96,23 +107,43 @@ export const OceanExplorer: React.FC<Props> = ({
   const [layersOpen, setLayersOpen] = useState(() => (typeof window !== "undefined" ? window.innerWidth >= 1024 : true));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [animPlaying, setAnimPlaying] = useState(true);
+  const [animSpeed, setAnimSpeed] = useState(1);
 
-  const layerUnavailable = unavailableReason(activeLayer, dataset);
+  const isCurrents = activeLayer.id === "currents";
+  const layerUnavailable = isCurrents ? null : unavailableReason(activeLayer, dataset);
 
   const grid: GridData | null = useMemo(() => {
+    if (isCurrents) return null; // keep Esri World Imagery visible beneath animated streamlines
     if (!mapData || (mapData.kind !== "grid" && mapData.kind !== "grid_vectors")) return null;
     return { lat: mapData.lat, lon: mapData.lon, z: mapData.z };
-  }, [mapData]);
+  }, [mapData, isCurrents]);
 
   const vectors: VectorPoint[] | null = useMemo(() => {
+    if (isCurrents) return null;
     if (!mapData || mapData.kind !== "grid_vectors") return null;
     return mapData.vectors ?? null;
-  }, [mapData]);
+  }, [mapData, isCurrents]);
 
   const observations: ObsPoint[] | null = useMemo(() => {
+    if (isCurrents) return null;
     if (!mapData || mapData.kind !== "points") return null;
     return mapData.points ?? null;
-  }, [mapData]);
+  }, [mapData, isCurrents]);
+
+  const effectiveDatesInfo: OceanDates | null = useMemo(() => {
+    if (!isCurrents || !currentsMeta) return datesInfo;
+    const obsSteps = currentsMeta.timeline.filter((t) => t.data_type !== "forecast").map((t) => t.timestamp);
+    return {
+      source: "copernicus",
+      parameter: "currents",
+      resolution: "hourly (model analysis)",
+      start: obsSteps[0] ?? currentsMeta.coverage_start,
+      end: obsSteps[obsSteps.length - 1] ?? currentsMeta.latest_analysis_time,
+      count: obsSteps.length,
+      dates: obsSteps,
+    };
+  }, [isCurrents, currentsMeta, datesInfo]);
 
   const { range, rangeFromData } = useMemo(() => {
     if (activeLayer.range) return { range: activeLayer.range, rangeFromData: false };
@@ -124,11 +155,16 @@ export const OceanExplorer: React.FC<Props> = ({
   }, [activeLayer.range, grid]);
 
   const forecastPoints: ForecastPoint[] = useMemo(() => {
+    if (isCurrents && currentsMeta) {
+      return currentsMeta.timeline
+        .filter((t) => t.data_type === "forecast")
+        .map((t) => ({ date: t.timestamp, predicted: 0 }));
+    }
     return (forecastRun?.future_forecast ?? []).map((f: any) => ({
       date: f.date,
       predicted: f.predicted,
     }));
-  }, [forecastRun]);
+  }, [isCurrents, currentsMeta, forecastRun]);
 
   const activeForecastPoint = useMemo(() => {
     if (timeMode !== "forecast") return null;
@@ -156,7 +192,7 @@ export const OceanExplorer: React.FC<Props> = ({
         onAnalyzeRegion={onAnalyzeRegion}
         onSearchRegion={onSearchRegion}
         onSearchPoint={onSearchPoint}
-        loading={mapLoading || datesLoading}
+        loading={isCurrents ? currentsLoading : mapLoading || datesLoading}
       />
 
       {/* Middle Workspace: Left Layers + Center Map (75–85%) + Contextual Right Inspector */}
@@ -173,13 +209,22 @@ export const OceanExplorer: React.FC<Props> = ({
           range={range}
           rangeFromData={rangeFromData}
           dataSourceLine={dataSourceLine}
+          currentsMeta={currentsMeta}
+          currentsGrid={currentsGrid}
+          animPlaying={animPlaying}
+          onAnimPlaying={setAnimPlaying}
+          animSpeed={animSpeed}
+          onAnimSpeed={setAnimSpeed}
         />
 
-        {/* Center: Main Interactive Indian Ocean Map */}
+        {/* Center: Main Interactive Global Ocean Map */}
         <div className="flex-1 relative min-w-0 bg-primary-bg">
           <OceanMap
             grid={layerUnavailable ? null : grid}
             vectors={layerUnavailable ? null : vectors}
+            globalCurrents={isCurrents ? currentsGrid : null}
+            animPlaying={animPlaying}
+            animSpeed={animSpeed}
             observations={layerUnavailable ? null : observations}
             palette={activeLayer.palette}
             range={range}
@@ -200,9 +245,29 @@ export const OceanExplorer: React.FC<Props> = ({
             </div>
           )}
 
-          {!layerUnavailable && mapError && (
+          {!layerUnavailable && (isCurrents ? currentsError : mapError) && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-md px-4 py-2 rounded-lg bg-secondary-bg/95 border border-anomaly/60 text-xs text-anomaly shadow-lg">
-              {mapError}
+              {isCurrents ? currentsError : mapError}
+            </div>
+          )}
+
+          {isCurrents && currentsGrid && (
+            <div className="absolute top-3 left-3 z-20 px-3 py-1.5 rounded-lg bg-secondary-bg/90 backdrop-blur border border-border-ocean text-[11px] shadow flex items-center gap-2">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  currentsGrid.is_forecast ? "bg-warning" : "bg-highlight"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-mono text-text-primary">{currentsGrid.timestamp}</span>
+              <span className="text-text-muted">·</span>
+              <span className={currentsGrid.is_forecast ? "text-warning font-medium" : "text-highlight font-medium"}>
+                {currentsGrid.data_type === "forecast"
+                  ? "Forecast"
+                  : currentsGrid.data_type === "latest_analysis"
+                  ? "Latest Analysis"
+                  : "Historical Analysis"}
+              </span>
             </div>
           )}
 
@@ -254,7 +319,8 @@ export const OceanExplorer: React.FC<Props> = ({
             activeLayer={activeLayer}
             depthM={depthM}
             pointData={pointData}
-            loading={pointLoading}
+            currentPoint={currentsPoint}
+            loading={isCurrents ? pointLoading : pointLoading}
             error={pointError}
             onClose={onCloseInspector}
             onExploreAnalysis={onAnalyzeRegion}
@@ -281,7 +347,7 @@ export const OceanExplorer: React.FC<Props> = ({
 
       {/* Bottom Timeline */}
       <TimelineControl
-        datesInfo={datesInfo}
+        datesInfo={effectiveDatesInfo}
         forecastPoints={forecastPoints}
         timeMode={timeMode}
         currentDate={currentDate}
@@ -290,7 +356,7 @@ export const OceanExplorer: React.FC<Props> = ({
         onPlaying={setPlaying}
         speed={speed}
         onSpeed={setSpeed}
-        loading={datesLoading}
+        loading={isCurrents ? currentsLoading : datesLoading}
       />
     </div>
   );

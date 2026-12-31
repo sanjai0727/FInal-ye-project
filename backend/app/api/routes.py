@@ -24,6 +24,12 @@ from app.services.anomaly import run_isolation_forest
 from app.services.assistant import answer_ocean_question
 from app.services.dataset_discovery import get_dashboard_summary, get_source_summaries
 from app.services.forecasting import predict_with_saved_model, train_and_evaluate_forecast
+from app.services.global_currents import (
+    DEFAULT_STRIDE as CURRENTS_DEFAULT_STRIDE,
+    get_currents_metadata,
+    get_global_current_point,
+    get_global_currents_grid,
+)
 from app.services.integration import run_integration
 from app.services.ocean_reader import (
     compute_quick_ocean_overview,
@@ -187,6 +193,41 @@ def ocean_region_summary(
     if lon_min >= lon_max or lat_min >= lat_max:
         raise HTTPException(status_code=400, detail="Bounding box must have min < max.")
     return get_region_summary(date, lon_min, lon_max, lat_min, lat_max)
+
+
+@router.get("/currents/metadata")
+def global_currents_metadata() -> dict:
+    """Metadata, temporal coverage, and timeline steps for Copernicus global hourly surface currents."""
+    try:
+        return get_currents_metadata()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.get("/currents/grid")
+def global_currents_grid(
+    time: str | None = Query(None, description="ISO UTC timestamp (YYYY-MM-DDTHH:00:00Z)"),
+    stride: int = Query(CURRENTS_DEFAULT_STRIDE, ge=2, le=12),
+) -> dict:
+    """Global surface current velocity grid (uo, vo in m/s) cached from GLOBAL_ANALYSISFORECAST_PHY_001_024."""
+    try:
+        return get_global_currents_grid(timestamp=time, stride=stride)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Global currents fetch failed: {exc}") from exc
+
+
+@router.get("/currents/point")
+def global_currents_point(
+    lat: float = Query(..., ge=-90.0, le=90.0),
+    lon: float = Query(..., ge=-180.0, le=180.0),
+    time: str | None = Query(None, description="ISO UTC timestamp (YYYY-MM-DDTHH:00:00Z)"),
+    stride: int = Query(CURRENTS_DEFAULT_STRIDE, ge=2, le=12),
+) -> dict:
+    """Surface current uo, vo, speed, and flow-toward compass direction at a global ocean coordinate."""
+    try:
+        return get_global_current_point(lat=lat, lon=lon, timestamp=time, stride=stride)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Global current point query failed: {exc}") from exc
 
 
 @router.get("/ocean/timeseries")

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { api, BoundingBox, OceanDates, PointResult, RegionSummary } from "./api/client";
+import { api, BoundingBox, GlobalCurrentPoint, GlobalCurrentsGrid, GlobalCurrentsMeta, OceanDates, PointResult, RegionSummary } from "./api/client";
 import {
   DEFAULT_SUBSURFACE_DEPTH,
   LAYERS,
@@ -41,6 +41,14 @@ export default function App() {
   const [mapData, setMapData] = useState<any | null>(null);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+
+  // Global surface currents (GLOBAL_ANALYSISFORECAST_PHY_001_024)
+  const [currentsMeta, setCurrentsMeta] = useState<GlobalCurrentsMeta | null>(null);
+  const [currentsGrid, setCurrentsGrid] = useState<GlobalCurrentsGrid | null>(null);
+  const [currentsPoint, setCurrentsPoint] = useState<GlobalCurrentPoint | null>(null);
+  const [currentsLoading, setCurrentsLoading] = useState(false);
+  const [currentsError, setCurrentsError] = useState<string | null>(null);
+  const [currentTimeIso, setCurrentTimeIso] = useState<string>("");
 
   // Contextual selection (hidden until user clicks a point or draws a region)
   const [point, setPoint] = useState<{ lat: number; lon: number } | null>(null);
@@ -93,6 +101,28 @@ export default function App() {
 
   // 3. Load real available dates whenever dataset or parameter changes
   useEffect(() => {
+    if (activeLayer.id === "currents") {
+      let cancelled = false;
+      setDatesLoading(true);
+      api
+        .currentsMetadata()
+        .then((meta) => {
+          if (cancelled) return;
+          setCurrentsMeta(meta);
+          setCurrentTimeIso((prev) => prev || meta.default_timestamp);
+          setCurrentDate((prev) => (prev && prev.includes("T") ? prev : meta.default_timestamp));
+        })
+        .catch((e) => {
+          if (!cancelled) setCurrentsError(e.message || "Failed to load global currents metadata.");
+        })
+        .finally(() => {
+          if (!cancelled) setDatesLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const resolved = resolveLayer(activeLayer, dataset, depthM);
     if (!resolved) {
       setDatesInfo(null);
@@ -107,7 +137,7 @@ export default function App() {
         setDatesInfo(info);
         setCurrentDate((prev) => {
           if (!info.dates.length) return "";
-          if (timeMode === "latest" || !prev) return info.dates[info.dates.length - 1];
+          if (timeMode === "latest" || !prev || prev.includes("T")) return info.dates[info.dates.length - 1];
           if (info.dates.includes(prev)) return prev;
           const target = new Date(prev).getTime();
           let best = info.dates[info.dates.length - 1];
@@ -133,10 +163,38 @@ export default function App() {
     };
   }, [dataset, activeLayer, depthM, timeMode]);
 
-  // 4. Load spatial map overlay for active dataset / layer / date
+  // 4. Load spatial map overlay OR global hourly ocean currents grid
   useEffect(() => {
+    if (activeLayer.id === "currents") {
+      if (!currentTimeIso && !currentsMeta) return;
+      const reqTime = currentTimeIso || currentsMeta?.default_timestamp;
+      let cancelled = false;
+      setCurrentsLoading(true);
+      setCurrentsError(null);
+      api
+        .currentsGrid(reqTime, 6)
+        .then((res) => {
+          if (cancelled) return;
+          setCurrentsGrid(res);
+          setCurrentDate(res.timestamp);
+          setTimeMode(res.data_type === "forecast" ? "forecast" : res.data_type === "latest_analysis" ? "latest" : "historical");
+        })
+        .catch((e) => {
+          if (!cancelled) {
+            setCurrentsGrid(null);
+            setCurrentsError(e.message || "Could not load global ocean currents.");
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setCurrentsLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const resolved = resolveLayer(activeLayer, dataset, depthM);
-    if (!resolved || !currentDate) {
+    if (!resolved || !currentDate || currentDate.includes("T")) {
       setMapData(null);
       return;
     }
@@ -173,11 +231,37 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [dataset, activeLayer, depthM, currentDate, timeMode, datesInfo?.end]);
+  }, [dataset, activeLayer, depthM, currentDate, currentTimeIso, currentsMeta, timeMode, datesInfo?.end]);
 
-  // 5. Load real point measurements whenever point or date/dataset changes
+  // 5. Load real point measurements (global currents OR Indian Ocean multi-source point)
   useEffect(() => {
-    if (!point || !currentDate || inspectorTarget !== "point") return;
+    if (!point || inspectorTarget !== "point") return;
+    if (activeLayer.id === "currents") {
+      const reqTime = currentTimeIso || currentsGrid?.timestamp || currentsMeta?.default_timestamp;
+      if (!reqTime) return;
+      let cancelled = false;
+      setPointLoading(true);
+      setPointError(null);
+      api
+        .currentsPoint(point.lat, point.lon, reqTime, 6)
+        .then((res) => {
+          if (!cancelled) setCurrentsPoint(res);
+        })
+        .catch((e) => {
+          if (!cancelled) {
+            setCurrentsPoint(null);
+            setPointError(e.message || "Failed to load surface current values.");
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setPointLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!currentDate || currentDate.includes("T")) return;
     const queryDate =
       timeMode === "forecast" && datesInfo?.end && currentDate > datesInfo.end ? datesInfo.end : currentDate;
     let cancelled = false;
@@ -203,7 +287,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [point, currentDate, dataset, activeLayer.isSubsurface, depthM, inspectorTarget, timeMode, datesInfo?.end]);
+  }, [point, currentDate, currentTimeIso, currentsGrid?.timestamp, currentsMeta?.default_timestamp, dataset, activeLayer.id, activeLayer.isSubsurface, depthM, inspectorTarget, timeMode, datesInfo?.end]);
 
   // 6. Load real regional stats whenever selection or active layer/date changes
   useEffect(() => {
@@ -278,6 +362,25 @@ export default function App() {
   const handleTimeMode = useCallback(
     (mode: TimeMode) => {
       setTimeMode(mode);
+      if (activeLayer.id === "currents" && currentsMeta) {
+        if (mode === "latest") {
+          setCurrentTimeIso(currentsMeta.latest_analysis_time);
+          setCurrentDate(currentsMeta.latest_analysis_time);
+        } else if (mode === "forecast") {
+          const firstFc = currentsMeta.timeline.find((t) => t.data_type === "forecast");
+          if (firstFc) {
+            setCurrentTimeIso(firstFc.timestamp);
+            setCurrentDate(firstFc.timestamp);
+          }
+        } else {
+          const firstHist = currentsMeta.cached_timestamps[0] || currentsMeta.timeline[0]?.timestamp;
+          if (firstHist) {
+            setCurrentTimeIso(firstHist);
+            setCurrentDate(firstHist);
+          }
+        }
+        return;
+      }
       if (mode === "latest" && datesInfo?.dates.length) {
         setCurrentDate(datesInfo.dates[datesInfo.dates.length - 1]);
       } else if (mode === "forecast" && forecastRun?.future_forecast?.length) {
@@ -287,13 +390,17 @@ export default function App() {
         setCurrentDate(datesInfo.dates[mid]);
       }
     },
-    [datesInfo, forecastRun]
+    [activeLayer.id, currentsMeta, datesInfo, forecastRun]
   );
 
-  const handleDateChange = useCallback((date: string, mode: TimeMode) => {
-    setCurrentDate(date);
-    setTimeMode(mode);
-  }, []);
+  const handleDateChange = useCallback(
+    (date: string, mode: TimeMode) => {
+      setCurrentDate(date);
+      if (activeLayer.id === "currents") setCurrentTimeIso(date);
+      setTimeMode(mode);
+    },
+    [activeLayer.id]
+  );
 
   const analysisBbox: BoundingBox =
     selection ?? (point ? bboxAround(point.lat, point.lon, 5) : NAMED_REGIONS[1].bbox);
@@ -329,6 +436,11 @@ export default function App() {
             mapData={mapData}
             mapLoading={mapLoading}
             mapError={mapError}
+            currentsMeta={currentsMeta}
+            currentsGrid={currentsGrid}
+            currentsPoint={currentsPoint}
+            currentsLoading={currentsLoading}
+            currentsError={currentsError}
             point={point}
             pointData={pointData}
             pointLoading={pointLoading}
