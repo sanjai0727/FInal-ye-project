@@ -188,14 +188,14 @@ class HeatCanvas {
 
 /* ------------------------------------------------------------------ */
 /* Animated global ocean current streamlines driven by real uo / vo.    */
-/* Strict land masking (no flow over land), speed-bucketed canvas.      */
+/* Strict land masking (no flow over land), Windy-style luminous flow.  */
 /* ------------------------------------------------------------------ */
-const SPEED_BUCKETS: { max: number; color: string }[] = [
-  { max: 0.15, color: "rgba(96, 195, 255, 0.55)" },   // calm blue-cyan
-  { max: 0.35, color: "rgba(0, 224, 214, 0.72)" },    // moderate cyan
-  { max: 0.65, color: "rgba(71, 227, 193, 0.85)" },   // brisk emerald
-  { max: 1.0, color: "rgba(242, 184, 75, 0.92)" },    // strong amber
-  { max: Infinity, color: "rgba(241, 107, 101, 0.96)" }, // intense coral-red
+const SPEED_BUCKETS: { max: number; color: string; width: number }[] = [
+  { max: 0.15, color: "rgba(120, 215, 255, 0.72)", width: 1.5 },   // gentle flow
+  { max: 0.35, color: "rgba(64, 240, 235, 0.86)", width: 1.75 },   // moderate cyan
+  { max: 0.65, color: "rgba(110, 250, 205, 0.94)", width: 2.0 },   // brisk emerald
+  { max: 1.0, color: "rgba(255, 204, 82, 0.98)", width: 2.25 },    // strong amber
+  { max: Infinity, color: "rgba(255, 118, 108, 1.0)", width: 2.5 }, // intense coral
 ];
 
 class ParticleCanvas {
@@ -213,12 +213,14 @@ class ParticleCanvas {
   private hasData = false;
   private playing = true;
   private speedMult = 1;
+  private dpr = 1;
   private parts: { lat: number; lon: number; age: number; max: number }[] = [];
-  private readonly count = 1500;
+  private readonly maxParticles = 2400;
   private onVis: () => void;
 
   constructor(private map: L.Map) {
     this.canvas = document.createElement("canvas");
+    this.canvas.setAttribute("data-testid", "currents-canvas");
     const s = this.canvas.style;
     s.position = "absolute";
     s.top = "0";
@@ -377,11 +379,11 @@ class ParticleCanvas {
     if (n <= s) return null;
     const w = b.getWest();
     const e = b.getEast();
-    for (let tries = 0; tries < 16; tries++) {
+    for (let tries = 0; tries < 20; tries++) {
       const lat = s + Math.random() * (n - s);
       const lon = w + Math.random() * (e - w);
       if (this.sample(lat, lon)) {
-        return { lat, lon, age: Math.floor(Math.random() * 25), max: 65 + Math.floor(Math.random() * 75) };
+        return { lat, lon, age: Math.floor(Math.random() * 20), max: 55 + Math.floor(Math.random() * 65) };
       }
     }
     return null;
@@ -389,11 +391,17 @@ class ParticleCanvas {
 
   private clearCanvas() {
     const size = this.map.getSize();
-    if (this.canvas.width !== size.x || this.canvas.height !== size.y) {
-      this.canvas.width = size.x;
-      this.canvas.height = size.y;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.max(1, Math.round(size.x * this.dpr));
+    const ph = Math.max(1, Math.round(size.y * this.dpr));
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
     }
-    this.canvas.getContext("2d")?.clearRect(0, 0, size.x, size.y);
+    const ctx = this.canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, size.x, size.y);
   }
 
   private onViewChange() {
@@ -423,17 +431,20 @@ class ParticleCanvas {
     const ctx = this.canvas.getContext("2d");
     if (!ctx) return;
     const size = this.map.getSize();
-    if (this.canvas.width !== size.x || this.canvas.height !== size.y) this.clearCanvas();
+    const expectedW = Math.max(1, Math.round(size.x * this.dpr));
+    const expectedH = Math.max(1, Math.round(size.y * this.dpr));
+    if (this.canvas.width !== expectedW || this.canvas.height !== expectedH) this.clearCanvas();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+    // Smooth fading trail (Windy-style streaks over clear satellite imagery)
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0,0,0,0.065)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.085)";
     ctx.fillRect(0, 0, size.x, size.y);
     ctx.globalCompositeOperation = "source-over";
-    ctx.lineWidth = 1.35;
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
-    const zoom = this.map.getZoom();
-    const targetCount = Math.min(this.count, Math.max(500, Math.round((size.x * size.y) / 680)));
+    const targetCount = Math.min(this.maxParticles, Math.max(900, Math.round((size.x * size.y) / 420)));
     while (this.parts.length < targetCount) {
       const p = this.spawn();
       if (!p) break;
@@ -441,11 +452,14 @@ class ParticleCanvas {
     }
     if (this.parts.length > targetCount) this.parts.length = targetCount;
 
-    // Velocity scaling (meters -> degrees/frame) preserves exact geographic flow direction at all latitudes.
-    const degPerMs = (zoom <= 3 ? 0.42 : zoom === 4 ? 0.28 : zoom === 5 ? 0.16 : 0.08 / Math.pow(1.6, zoom - 6)) * this.speedMult;
+    // Scale velocity in screen pixels/frame so particles visibly glide at EVERY zoom level
+    // (0.2 m/s ≈ 1.4 px/frame; 1.0 m/s ≈ 5+ px/frame), preserving exact compass direction.
+    const pxPerMs = 7.5 * this.speedMult;
 
     const bucketPaths: Path2D[] = SPEED_BUCKETS.map(() => new Path2D());
     const bucketHas: boolean[] = SPEED_BUCKETS.map(() => false);
+    const headPath = new Path2D();
+    let hasHeads = false;
 
     for (let n = 0; n < this.parts.length; n++) {
       const p = this.parts[n];
@@ -456,42 +470,67 @@ class ParticleCanvas {
         continue;
       }
       const a = this.map.latLngToContainerPoint([p.lat, p.lon]);
-      if (a.x < -10 || a.y < -10 || a.x > size.x + 10 || a.y > size.y + 10) {
+      if (a.x < -12 || a.y < -12 || a.x > size.x + 12 || a.y > size.y + 12) {
         const s = this.spawn();
         if (s) this.parts[n] = s;
         continue;
       }
 
-      const cosLat = Math.max(0.2, Math.cos((p.lat * Math.PI) / 180));
-      const nextLat = p.lat + uv[1] * degPerMs;
-      const nextLon = p.lon + (uv[0] * degPerMs) / cosLat;
+      // Advance in screen space along real (eastward uo, northward vo) direction:
+      // +uo -> +x (east), +vo -> -y (north in Web Mercator).
+      const spd = Math.hypot(uv[0], uv[1]);
+      // Mild nonlinear speed boost keeps calm gyres visible while preserving fast currents.
+      const stepPx = Math.min(9.5, Math.max(0.55, Math.pow(spd, 0.72) * pxPerMs));
+      const scale = spd > 1e-5 ? stepPx / spd : 0;
+      const dx = uv[0] * scale;
+      const dy = -uv[1] * scale;
+      const bPt = L.point(a.x + dx, a.y + dy);
+      const nextLL = this.map.containerPointToLatLng(bPt);
 
-      // Do not step particles onto land cells.
-      if (!this.sample(nextLat, nextLon)) {
+      // Strict land mask: do not step onto land/missing cells.
+      if (!this.sample(nextLL.lat, nextLL.lng)) {
         const s = this.spawn();
         if (s) this.parts[n] = s;
         continue;
       }
 
-      const b = this.map.latLngToContainerPoint([nextLat, nextLon]);
-      if (Math.hypot(b.x - a.x, b.y - a.y) < 40) {
-        const spd = Math.hypot(uv[0], uv[1]);
-        let bi = 0;
-        while (bi < SPEED_BUCKETS.length - 1 && spd > SPEED_BUCKETS[bi].max) bi++;
-        bucketPaths[bi].moveTo(a.x, a.y);
-        bucketPaths[bi].lineTo(b.x, b.y);
-        bucketHas[bi] = true;
+      let bi = 0;
+      while (bi < SPEED_BUCKETS.length - 1 && spd > SPEED_BUCKETS[bi].max) bi++;
+      bucketPaths[bi].moveTo(a.x, a.y);
+      bucketPaths[bi].lineTo(bPt.x, bPt.y);
+      bucketHas[bi] = true;
+
+      // Crisp bright leading speck for strong currents
+      if (spd >= 0.3) {
+        headPath.moveTo(bPt.x, bPt.y);
+        headPath.lineTo(bPt.x + 0.5, bPt.y + 0.5);
+        hasHeads = true;
       }
 
-      p.lat = nextLat;
-      p.lon = nextLon;
+      p.lat = nextLL.lat;
+      p.lon = nextLL.lng;
       p.age++;
     }
 
+    // Draw dark halo behind streaks for contrast over bright coastal reefs/clouds
+    ctx.strokeStyle = "rgba(3, 12, 24, 0.35)";
+    ctx.lineWidth = 3.2;
+    for (let i = 0; i < SPEED_BUCKETS.length; i++) {
+      if (bucketHas[i]) ctx.stroke(bucketPaths[i]);
+    }
+
+    // Draw bright speed-colored current streaks
     for (let i = 0; i < SPEED_BUCKETS.length; i++) {
       if (!bucketHas[i]) continue;
       ctx.strokeStyle = SPEED_BUCKETS[i].color;
+      ctx.lineWidth = SPEED_BUCKETS[i].width;
       ctx.stroke(bucketPaths[i]);
+    }
+
+    if (hasHeads) {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 1.6;
+      ctx.stroke(headPath);
     }
   }
 

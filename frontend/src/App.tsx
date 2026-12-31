@@ -161,38 +161,41 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [dataset, activeLayer, depthM, timeMode]);
+  }, [dataset, activeLayer, depthM]);
 
-  // 4. Load spatial map overlay OR global hourly ocean currents grid
+  // 4a. Load global hourly ocean currents grid ONLY when Ocean Currents is active and timestamp changes
   useEffect(() => {
-    if (activeLayer.id === "currents") {
-      if (!currentTimeIso && !currentsMeta) return;
-      const reqTime = currentTimeIso || currentsMeta?.default_timestamp;
-      let cancelled = false;
-      setCurrentsLoading(true);
-      setCurrentsError(null);
-      api
-        .currentsGrid(reqTime, 6)
-        .then((res) => {
-          if (cancelled) return;
-          setCurrentsGrid(res);
-          setCurrentDate(res.timestamp);
-          setTimeMode(res.data_type === "forecast" ? "forecast" : res.data_type === "latest_analysis" ? "latest" : "historical");
-        })
-        .catch((e) => {
-          if (!cancelled) {
-            setCurrentsGrid(null);
-            setCurrentsError(e.message || "Could not load global ocean currents.");
-          }
-        })
-        .finally(() => {
-          if (!cancelled) setCurrentsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }
+    if (activeLayer.id !== "currents") return;
+    const reqTime = currentTimeIso || currentsMeta?.default_timestamp;
+    if (!reqTime) return;
+    let cancelled = false;
+    setCurrentsLoading(true);
+    setCurrentsError(null);
+    api
+      .currentsGrid(reqTime, 6)
+      .then((res) => {
+        if (cancelled) return;
+        setCurrentsGrid(res);
+        setCurrentDate(res.timestamp);
+        setTimeMode(res.data_type === "forecast" ? "forecast" : res.data_type === "latest_analysis" ? "latest" : "historical");
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setCurrentsGrid(null);
+          setCurrentsError(e.message || "Could not load global ocean currents.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCurrentsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeLayer.id, currentTimeIso, currentsMeta?.default_timestamp]);
 
+  // 4b. Load spatial map overlay for non-current layers
+  useEffect(() => {
+    if (activeLayer.id === "currents") return;
     const resolved = resolveLayer(activeLayer, dataset, depthM);
     if (!resolved || !currentDate || currentDate.includes("T")) {
       setMapData(null);
@@ -231,7 +234,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [dataset, activeLayer, depthM, currentDate, currentTimeIso, currentsMeta, timeMode, datesInfo?.end]);
+  }, [dataset, activeLayer, depthM, currentDate, timeMode, datesInfo?.end]);
 
   // 5. Load real point measurements (global currents OR Indian Ocean multi-source point)
   useEffect(() => {
