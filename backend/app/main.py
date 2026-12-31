@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,6 +12,7 @@ from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.logging_config import get_logger
 from app.services.dataset_discovery import sync_datasets_to_db
+from app.services.ocean_reader import warm_time_index
 
 logger = get_logger("oceanmind.main")
 
@@ -24,6 +26,8 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     logger.info("OceanMind AI backend started (DB=%s)", settings.database_url)
+    # Build the per-dataset time index in the background so the Explorer timeline is instant.
+    threading.Thread(target=warm_time_index, name="time-index-warmup", daemon=True).start()
     yield
 
 

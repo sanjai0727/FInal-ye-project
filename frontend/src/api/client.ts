@@ -5,6 +5,69 @@ export interface BoundingBox {
   lat_max: number;
 }
 
+export interface OceanDates {
+  source: string;
+  parameter: string;
+  resolution: string;
+  start: string;
+  end: string;
+  count: number;
+  dates: string[];
+  observation_counts?: number[];
+}
+
+export interface Measurement {
+  label: string;
+  source: string;
+  variable: string;
+  status: "ok" | "no_data" | "out_of_range";
+  value: number | null;
+  units?: string;
+  date?: string;
+  depth_m?: number | null;
+  note?: string;
+  direction_to_deg?: number;
+  u?: number;
+  v?: number;
+}
+
+export interface PointResult {
+  lat: number;
+  lon: number;
+  requested_date: string;
+  dataset: string;
+  measurements: Record<string, Measurement>;
+  argo_nearby?: {
+    radius_deg: number;
+    window_days: number;
+    observation_days: string[];
+    platform_count: number;
+    near_surface_temperature_c: number | null;
+    near_surface_salinity_psu: number | null;
+    sample_count: number;
+  };
+}
+
+export interface RegionParameter {
+  label: string;
+  source: string;
+  available: boolean;
+  reason?: string;
+  units?: string;
+  data_date?: string;
+  days_from_requested?: number;
+  stats?: { count: number; mean: number | null; min: number | null; max: number | null; std: number | null };
+  histogram?: { edges: number[]; counts: number[] } | null;
+  mean_direction_to?: string;
+  mean_direction_to_deg?: number;
+}
+
+export interface RegionSummary {
+  requested_date: string;
+  bbox: BoundingBox;
+  parameters: Record<string, RegionParameter>;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -35,6 +98,16 @@ export const api = {
   oceanProfile: (params: Record<string, string | number | boolean>) => {
     const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
     return request<any>(`/api/ocean/profile?${qs.toString()}`);
+  },
+  oceanDates: (source: string, parameter: string) =>
+    request<OceanDates>(`/api/ocean/dates?${new URLSearchParams({ source, parameter }).toString()}`),
+  oceanPoint: (params: { lat: number; lon: number; date: string; source: string; depth_m?: number }) => {
+    const qs = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+    return request<PointResult>(`/api/ocean/point?${qs.toString()}`);
+  },
+  regionSummary: (date: string, bbox: BoundingBox) => {
+    const qs = new URLSearchParams({ date, ...Object.fromEntries(Object.entries(bbox).map(([k, v]) => [k, String(v)])) });
+    return request<RegionSummary>(`/api/ocean/region-summary?${qs.toString()}`);
   },
   runIntegration: (body: any) =>
     request<any>("/api/integration/process", { method: "POST", body: JSON.stringify(body) }),

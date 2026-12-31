@@ -33,6 +33,61 @@ body {
 
 .leaflet-container {
   background: #071827;
+  font-family: "Inter", system-ui, sans-serif;
+}
+
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background-color: #0b2235;
+  color: #f3f8fc;
+  border-color: #1d4463;
+}
+.leaflet-bar a:hover {
+  background-color: #163854;
+}
+.leaflet-control-attribution {
+  background: rgba(7, 24, 39, 0.7) !important;
+  color: #8292a5 !important;
+  font-size: 10px;
+}
+.leaflet-control-attribution a {
+  color: #a8bbcb !important;
+}
+.leaflet-control-scale-line {
+  background: rgba(7, 24, 39, 0.7);
+  color: #a8bbcb;
+  border-color: #a8bbcb;
+  font-size: 10px;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0b2235;
+  color: #f3f8fc;
+  border: 1px solid #1d4463;
+}
+
+.sel-handle {
+  background: #071827;
+  border: 2px solid #00c9d8;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px rgba(7, 24, 39, 0.6);
+}
+.sel-handle-nw,
+.sel-handle-se {
+  cursor: nwse-resize !important;
+}
+.sel-handle-ne,
+.sel-handle-sw {
+  cursor: nesw-resize !important;
+}
+.sel-rect {
+  cursor: move;
+}
+.point-pin {
+  border-radius: 9999px;
+  background: #00c9d8;
+  border: 3px solid #f3f8fc;
+  box-shadow: 0 0 0 3px rgba(0, 201, 216, 0.35), 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 
 input[type="range"].time-slider {

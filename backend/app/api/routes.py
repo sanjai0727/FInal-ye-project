@@ -27,13 +27,19 @@ from app.services.forecasting import predict_with_saved_model, train_and_evaluat
 from app.services.integration import run_integration
 from app.services.ocean_reader import (
     compute_quick_ocean_overview,
+    get_available_dates,
     get_depth_profile,
+    get_point_values,
+    get_region_summary,
     get_spatial_map,
     get_timeseries,
 )
 from app.services.reports import generate_report
 
 router = APIRouter(prefix="/api", tags=["OceanMind AI"])
+
+_MAP_CACHE: dict[tuple, dict] = {}
+_MAP_CACHE_MAX = 48
 
 
 @router.get("/health")
@@ -129,10 +135,58 @@ def ocean_map(
     depth_m: float = Query(0.5, ge=0.0, le=6000.0),
     qc_filter: bool = Query(True),
 ) -> dict:
+    key = (source, parameter, start_date, end_date, lon_min, lon_max, lat_min, lat_max, depth_m, qc_filter)
+    if key in _MAP_CACHE:
+        return _MAP_CACHE[key]
     try:
-        return get_spatial_map(source, parameter, start_date, end_date, lon_min, lon_max, lat_min, lat_max, depth_m, qc_filter)
+        result = get_spatial_map(source, parameter, start_date, end_date, lon_min, lon_max, lat_min, lat_max, depth_m, qc_filter)
     except (ValueError, FileNotFoundError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if len(_MAP_CACHE) >= _MAP_CACHE_MAX:
+        _MAP_CACHE.pop(next(iter(_MAP_CACHE)))
+    _MAP_CACHE[key] = result
+    return result
+
+
+@router.get("/ocean/dates")
+def ocean_dates(
+    source: str = Query("noaa"),
+    parameter: str = Query("sst"),
+) -> dict:
+    """Actual time steps available in the archive for a source/parameter."""
+    try:
+        return get_available_dates(source, parameter)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/ocean/point")
+def ocean_point(
+    lat: float = Query(..., ge=-60.0, le=30.0),
+    lon: float = Query(..., ge=20.0, le=120.0),
+    date: str = Query(...),
+    source: str = Query("noaa"),
+    depth_m: float = Query(0.5, ge=0.0, le=6000.0),
+) -> dict:
+    """Measurements at one coordinate from the nearest grid cell / time step."""
+    try:
+        return get_point_values(lat, lon, date, source, depth_m)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/ocean/region-summary")
+def ocean_region_summary(
+    date: str = Query(...),
+    lon_min: float = Query(..., ge=20.0, le=120.0),
+    lon_max: float = Query(..., ge=20.0, le=120.0),
+    lat_min: float = Query(..., ge=-60.0, le=30.0),
+    lat_max: float = Query(..., ge=-60.0, le=30.0),
+) -> dict:
+    """Per-parameter statistics for a bounding box, computed from the real archives."""
+    if lon_min >= lon_max or lat_min >= lat_max:
+        raise HTTPException(status_code=400, detail="Bounding box must have min < max.")
+    return get_region_summary(date, lon_min, lon_max, lat_min, lat_max)
 
 
 @router.get("/ocean/timeseries")
